@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1147">
+<title>Jamboree Jam: Farm Party Board</title>
+<meta name="claude:search" content="A 3D farm party board game and scoreboard for 5 to 8 players who take turns playing Mario Party on a Switch. Each round it picks which four people play, the round type (free-for-all, 1 vs 3 or 2 vs 2) and the exact mini-game from Superstars, Jamboree or Super Mario Party, then you tap the winners. Cartoon 3D farm with dice, stars and coins, built for casting a phone to a TV.">
+<meta name="description" content="A 3D farm board game and party scoreboard for 5 to 8 players, with dice, stars and Mario Party mini-game rounds.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ff4fa3'/%3E%3Cpath d='M16 6.5l2.8 6 6.5.8-4.8 4.5 1.3 6.5L16 21l-5.8 3.3 1.3-6.5-4.8-4.5 6.5-.8z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=40">
+</head>
+<body>
+<div class="app" id="app" data-phase="setup">
+
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ff4fa3"/><path d="M16 6.5l2.8 6 6.5.8-4.8 4.5 1.3 6.5L16 21l-5.8 3.3 1.3-6.5-4.8-4.5 6.5-.8z" fill="#fff"/></svg>
+      <span>Jamboree <b>Jam</b></span>
+    </div>
+    <div class="status" aria-live="polite">
+      <button type="button" class="gchip play-only" id="gameChip" title="Change game" aria-label="Change game"></button>
+      <span class="chip play-only" id="roundChip">Round 1</span>
+      <button type="button" class="gchip mchip play-only" id="miniChip" title="Pick a different mini-game" aria-label="Mini-game this round. Tap for a different one" hidden></button>
+      <span class="hint" id="hint">Who's playing tonight?</span>
+    </div>
+    <div class="tools">
+      <button class="ib play-only" id="btnResults" data-i="trophy" aria-label="Final results" title="Final results"></button>
+      <button class="ib play-only" id="btnPlayers" data-i="users" aria-label="Players and scores" title="Players and scores"></button>
+      <button class="ib" id="btnSound" data-i="sound" aria-label="Sound on" aria-pressed="true" title="Sound"></button>
+      <button class="ib play-only" id="btnNew" data-i="restart" aria-label="New game" title="New game"></button>
+    </div>
+  </header>
+
+  <main class="mid">
+    <section class="setup" id="setupPanel" aria-label="Game setup">
+      <div class="pgrid" id="setupRoster"></div>
+      <div class="srow">
+        <div class="seg lab" id="setupPlay" role="group" aria-label="What to play" data-lab="Play">
+          <button type="button" data-play="farm">Farm board game</button>
+          <button type="button" data-play="score">Scoreboard only</button>
+        </div>
+      </div>
+      <div class="srow">
+        <div class="seg lab" id="setupGames" role="group" aria-label="Which game" data-lab="Game">
+          <button type="button" data-game="superstars">Superstars</button>
+          <button type="button" data-game="jamboree">Jamboree</button>
+          <button type="button" data-game="smp">Mario Party</button>
+          <button type="button" class="dice" id="gameDice" data-i="dice" aria-label="Pick a game for us" title="Pick a game for us"></button>
+        </div>
+      </div>
+      <div class="srow" id="rowRounds">
+        <div class="seg lab" id="setupRounds" role="group" aria-label="How many rounds" data-lab="Rounds">
+          <button type="button" data-rounds="10">10</button>
+          <button type="button" data-rounds="15">15</button>
+          <button type="button" data-rounds="20">20</button>
+          <button type="button" data-rounds="25">25</button>
+        </div>
+      </div>
+      <div class="srow" id="rowModes">
+        <div class="seg lab" id="setupModes" role="group" aria-label="Round type" data-lab="Rounds">
+          <button type="button" data-mode="ffa">Random 4</button>
+          <button type="button" data-mode="1v3">1 vs 3</button>
+          <button type="button" data-mode="2v2">2 vs 2</button>
+          <button type="button" data-mode="mix">Mix</button>
+        </div>
+      </div>
+      <p class="mhelp" id="modeHelp"></p>
+    </section>
+
+    <section class="stage" id="stage" aria-label="Game board">
+      <canvas id="gl"></canvas>
+      <div class="labels" id="labels"><div id="tags"></div></div>
+      <div class="flat" id="flat"></div>
+      <div class="coin2d" id="coin2d" hidden><div class="c2" id="c2"><div class="c2f h"><span>&#9733;</span><small>HEADS</small></div><div class="c2f t"><span>&#9670;</span><small>TAILS</small></div></div></div>
+      <button class="btn primary startbtn" id="btnStart" data-i="play">Start the party</button>
+      <div class="coinmsg" id="coinMsg" aria-live="polite"></div>
+      <div class="banner" id="banner" aria-hidden="true"></div>
+      <div class="toast" id="toast" role="status"></div>
+    </section>
+
+    <section class="farm" id="farm" aria-label="Farm board game">
+      <aside class="fplayers" id="fPlayers" aria-label="Players"></aside>
+      <div class="fboard" id="fBoard">
+        <canvas id="fgl"></canvas>
+        <div class="flabels" id="fLabels"></div>
+        <div class="farrows" id="fArrows"></div>
+        <div class="ftoasts" id="fToasts" role="status"></div>
+        <div class="fbanner" id="fBanner" aria-hidden="true"></div>
+        <div class="fbtns">
+          <button type="button" class="btn sm" id="fKeyBtn" aria-expanded="false">Key</button>
+          <button type="button" class="btn sm" id="fView">Whole farm</button>
+        </div>
+        <div class="fkey" id="fKey" hidden>
+          <span><i class="ln" style="--c:#4fb4ff"></i>Walk</span>
+          <span><i class="ln" style="--c:#ffd23f"></i>Needs a cart, mule or Can-Am</span>
+          <span><i class="ln" style="--c:#35c964"></i>Needs a tractor</span>
+          <span><i class="ln" style="--c:#ff8a3d"></i>Needs the feed truck</span>
+          <span><i class="sp" style="--c:#2f6bff"></i>Coins</span>
+          <span><i class="sp" style="--c:#ff3d5a"></i>Lose coins</span>
+          <span><i class="sp" style="--c:#19b765"></i>Surprise</span>
+          <span><i class="sp" style="--c:#3a2358"></i>Back to Home</span>
+          <span><i class="sp" style="--c:#ffc93c"></i>A place to stop</span>
+        </div>
+        <div class="fturn" id="fTurn" hidden></div>
+        <div class="fover" id="fOver" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ctrl" id="ctrl">
+    <div class="seg" id="modeSeg" role="group" aria-label="Game type">
+      <button type="button" data-mode="ffa"><span class="pips"><i></i><i></i><i></i><i></i></span>Random 4</button>
+      <button type="button" data-mode="1v3"><span class="pips"><i></i><b></b><i></i><i></i><i></i></span>1 vs 3</button>
+      <button type="button" data-mode="2v2"><span class="pips"><i></i><i></i><b></b><i></i><i></i></span>2 vs 2</button>
+      <button type="button" data-mode="mix">Mix</button>
+    </div>
+    <button class="btn" id="btnShuffle" data-i="shuffle">Reshuffle</button>
+    <button class="btn" id="btnUndo" data-i="undo">Undo</button>
+    <button class="btn" id="btnCoin" data-i="coin"><span id="coinTxt">Coin flip</span></button>
+    <button class="btn primary" id="btnNext" data-i="next">Next round</button>
+  </footer>
+
+  <footer class="ctrl coinbar" id="coinBar">
+    <label class="csel h"><span>Heads</span><select id="coinH" aria-label="Heads player"></select></label>
+    <span class="cvs">vs</span>
+    <label class="csel t"><span>Tails</span><select id="coinT" aria-label="Tails player"></select></label>
+    <span class="cgap"></span>
+    <button class="btn" id="coinAward"></button>
+    <button class="btn primary" id="coinFlip" data-i="coin"><span id="coinFlipTxt">Flip the coin</span></button>
+    <button class="btn" id="coinClose">Done</button>
+  </footer>
+
+  <div class="rotate">Turn your phone sideways for the best view</div>
+</div>
+
+<dialog id="dlgPlayers" aria-labelledby="dlgPlayersT">
+  <div class="dlg">
+    <div class="dhead"><h2 id="dlgPlayersT">Players and scores</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
+    <div class="pgrid dscroll" id="dlgRoster"></div>
+    <div class="dfoot"><span class="dnote">Tap a color to change a player's look. New players join on the bench.</span><button class="btn primary" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgResults" aria-labelledby="dlgResultsT">
+  <div class="dlg">
+    <div class="dhead"><h2 id="dlgResultsT">Final results</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
+    <ol class="rank dscroll" id="rankList"></ol>
+    <div class="dfoot"><button class="btn" id="resFlip" data-i="coin">Flip for it</button><button class="btn" id="resNew">New game</button><button class="btn primary" data-close>Keep playing</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgNew" aria-labelledby="dlgNewT">
+  <div class="dlg small">
+    <div class="dhead"><h2 id="dlgNewT">Start a new game?</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
+    <p class="dtext">Scores go back to zero either way.</p>
+    <div class="dfoot"><button class="btn" data-close>Cancel</button><button class="btn" id="newPlayers">Change setup</button><button class="btn primary" id="newSame">Same players</button></div>
+  </div>
+</dialog>
+
+<script type="module" src="app.js?v=41"></script>
+</body>
+</html>

@@ -1,0 +1,588 @@
+import { pickMiniName, resetMiniDecks } from './minigames.js';
+// Jamboree Jam: party scoreboard logic. State lives in memory only.
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = n => Math.floor(Math.random() * n);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const COLORS = ['#ff4fa3', '#ffb703', '#9b5cff', '#ff7a3d', '#2fd08a', '#2bb5ff', '#ff5266', '#e07bf0'];
+const LOOKS = ['bow', 'star', 'cat ears', 'flower', 'heart', 'buns', 'antenna', 'party hat'];
+const DARK_TEXT = [false, true, false, false, true, false, false, false];
+const MODES = {
+  ffa: { name: 'Random 4', help: 'Four players each round, picked fairly so everyone plays the same amount.' },
+  '1v3': { name: '1 vs 3', help: 'Everyone takes one turn as the solo star before anyone goes twice.' },
+  '2v2': { name: '2 vs 2', help: 'Teams get mixed up so every pair of players ends up facing off.' },
+  mix: { name: 'Mix', help: 'A surprise round type every round: Random 4, 1 vs 3 or 2 vs 2.' },
+};
+const GAMES = {
+  superstars: { short: 'Superstars', name: 'Mario Party Superstars' },
+  jamboree: { short: 'Jamboree', name: 'Super Mario Party Jamboree' },
+  smp: { short: 'Mario Party', name: 'Super Mario Party' },
+};
+const GAME_IDS = Object.keys(GAMES), TYPES = ['ffa', '1v3', '2v2'];
+const ICONS = {
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  sound: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+  mute: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
+  full: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  restart: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  shuffle: '<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.5-2.7 1.5.6-3-2.2-2.1 3-.4z"/>',
+  next: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  minus: '<path d="M5 12h14"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r=".6"/><circle cx="15.5" cy="8.5" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="8.5" cy="15.5" r=".6"/><circle cx="15.5" cy="15.5" r=".6"/>',
+};
+const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const setIcon = (b, n) => { const old = b.querySelector('svg'); if (old) old.remove(); b.insertAdjacentHTML('afterbegin', svg(n)); };
+$$('[data-i]').forEach(b => setIcon(b, b.dataset.i));
+
+const app = $('#app');
+function setMatch(m) { S.matchup = m; S.mini = pickMiniName(S.game, m.type); }
+function rerollMini() { if (!S.matchup || S.busy || S.winners.length) return; S.mini = pickMiniName(S.game, S.matchup.type); sfx.pop(); updateChrome(); banner(S.mini, MODES[S.matchup.type].name); }
+const newHist = () => ({ played: {}, last: {}, soloDone: [], opp: {}, mate: {}, mix: [], rounds: 0 });
+const S = { phase: 'setup', play: 'farm', rounds: 10, players: [], game: 'jamboree', mode: 'ffa', round: 1, matchup: null, winners: [], hist: newHist(), nextId: 1, undo: [], busy: false, sound: true, coin: null };
+let stage = null, FLAT = false, farm = null;
+const labels = new Map(); // id -> { nm, sc, last }
+
+const byId = id => S.players.find(p => p.id === id);
+const color = p => COLORS[p.look];
+const nameOf = p => p.name.trim() || 'Player';
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ranked = () => S.players.slice().sort((a, b) => b.score - a.score);
+function leaders() { const m = Math.max(0, ...S.players.map(p => p.score)); return m > 0 ? S.players.filter(p => p.score === m).map(p => p.id) : []; }
+
+function freshName() { let n = S.players.length + 1; while (S.players.some(p => p.name === `Player ${n}`)) n++; return `Player ${n}`; }
+function addPlayer() {
+  const used = new Set(S.players.map(p => p.look)); let look = 0; while (used.has(look)) look++;
+  const p = { id: S.nextId++, name: freshName(), look, score: 0 };
+  S.players.push(p); return p;
+}
+
+/* ---------- sound ---------- */
+let ac = null;
+function tone(f, at, dur, type = 'sine', vol = 0.15, f2 = null) {
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.03);
+  } catch (_) { /* no audio available */ }
+}
+const sfx = {
+  tick: () => tone(820 + Math.random() * 260, 0, 0.05, 'square', 0.045),
+  pop: () => tone(480, 0, 0.1, 'sine', 0.17, 920),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.085, 0.24, 'triangle', 0.15)),
+  coin: () => { for (let i = 0; i < 12; i++) tone(1300 + (i % 2) * 380, i * 0.11 + i * i * 0.004, 0.05, 'square', 0.035); },
+  land: () => tone(180, 0, 0.18, 'sine', 0.24, 70),
+  undo: () => tone(620, 0, 0.13, 'triangle', 0.12, 380),
+};
+
+/* ---------- fair matchups ---------- */
+const H = () => S.hist;
+function order(ids, chaos = 0) {
+  const h = H();
+  return ids.map(id => ({ id, k: (h.played[id] || 0) * 10 + (h.rounds > 0 && h.last[id] === h.rounds ? 2.5 : 0) + Math.random() * (1.5 + chaos) }))
+    .sort((a, b) => a.k - b.k).map(o => o.id);
+}
+function genOnce(type, chaos) {
+  const ids = S.players.map(p => p.id), h = H();
+  if (type === 'ffa') { const a = order(ids, chaos).slice(0, 4); return { type, a: shuffled(a), b: [], bench: ids.filter(i => !a.includes(i)) }; }
+  if (type === '1v3') {
+    h.soloDone = h.soloDone.filter(byId);
+    let cands = ids.filter(i => !h.soloDone.includes(i));
+    if (!cands.length) { h.soloDone = []; cands = ids; }
+    const solo = order(cands, 6 + chaos)[0];
+    const trio = order(ids.filter(i => i !== solo), chaos).slice(0, 3);
+    return { type, a: [solo], b: shuffled(trio), bench: ids.filter(i => i !== solo && !trio.includes(i)) };
+  }
+  let best = null, bc = Infinity; const n = ids.length;
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) for (let d = c + 1; d < n; d++) {
+    const four = [ids[a], ids[b], ids[c], ids[d]];
+    const base = four.reduce((s, i) => s + (h.played[i] || 0) * 100 + (h.rounds > 0 && h.last[i] === h.rounds ? 20 : 0), 0);
+    for (const [p, q] of [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]]) {
+      const A = p.map(i => four[i]), B = q.map(i => four[i]);
+      let cost = base + 4 * ((h.mate[pairKey(A[0], A[1])] || 0) + (h.mate[pairKey(B[0], B[1])] || 0)) + Math.random() * (3 + chaos * 8);
+      for (const x of A) for (const y of B) cost += 6 * (h.opp[pairKey(x, y)] || 0);
+      if (cost < bc) { bc = cost; best = [A, B]; }
+    }
+  }
+  if (Math.random() < 0.5) best.reverse();
+  const act = best[0].concat(best[1]);
+  return { type, a: best[0], b: best[1], bench: ids.filter(i => !act.includes(i)) };
+}
+const sig = m => (m ? m.type + ':' + [m.a.slice().sort().join(','), m.b.slice().sort().join(',')].sort().join('|') : '');
+function gen(type, avoid = '', chaos = 0) { let m; for (let i = 0; i < 14; i++) { m = genOnce(type, chaos + i); if (sig(m) !== avoid) break; } return m; }
+// In Mix the app picks the round type: least-used first, a little luck, no long streaks.
+function typeFor(mode, prev) {
+  if (mode !== 'mix') return mode;
+  const recent = (H().mix || []).slice(-6), c = {};
+  recent.forEach(t => { c[t] = (c[t] || 0) + 1; });
+  return TYPES.map(t => ({ t, k: (c[t] || 0) + Math.random() * 1.6 + (t === prev ? 0.9 : 0) })).sort((a, b) => a.k - b.k)[0].t;
+}
+function commitRound(m = S.matchup, mix = S.mode === 'mix') {
+  const h = H(); if (!m) return;
+  h.rounds++; if (mix) (h.mix = h.mix || []).push(m.type);
+  for (const id of m.a.concat(m.b)) { h.played[id] = (h.played[id] || 0) + 1; h.last[id] = h.rounds; }
+  if (m.type === '1v3') h.soloDone.push(m.a[0]);
+  if (m.type === '2v2') {
+    for (const x of m.a) for (const y of m.b) { const k = pairKey(x, y); h.opp[k] = (h.opp[k] || 0) + 1; }
+    for (const t of [m.a, m.b]) { const k = pairKey(t[0], t[1]); h.mate[k] = (h.mate[k] || 0) + 1; }
+  }
+}
+
+/* ---------- undo ---------- */
+const snapshot = () => JSON.stringify({ phase: S.phase, players: S.players, mode: S.mode, round: S.round, matchup: S.matchup, winners: S.winners, hist: S.hist, nextId: S.nextId });
+function pushUndo(snap) { S.undo.push(snap || snapshot()); if (S.undo.length > 30) S.undo.shift(); }
+function undo() {
+  if (S.busy || S.coin || !S.undo.length) return;
+  Object.assign(S, JSON.parse(S.undo.pop()));
+  sfx.undo(); sync(); toast('Undone');
+}
+
+/* ---------- board layout ---------- */
+function buildLayout() {
+  const slots = {}, pads = [], anchors = [], tags = $('#tags');
+  tags.textContent = '';
+  const tag = (txt, cls, x, z) => { const t = el('div', 'tag ' + cls, txt); tags.append(t); anchors.push({ el: t, x, y: 0, z: z + 0.92 }); return t; };
+  if (S.phase === 'setup' || !S.matchup) {
+    const ids = S.players.map(p => p.id), n = ids.length, f = Math.ceil(n / 2), b = n - f, SP = 2.5, sh = b === f ? SP / 4 : 0;
+    ids.forEach((id, i) => {
+      slots[id] = i < f ? { x: (i - (f - 1) / 2) * SP - sh, z: 2.2, s: 1, role: 'lobby', top: false }
+        : { x: (i - f - (b - 1) / 2) * SP + sh, z: -0.5, s: 1, role: 'lobby', top: true, lift: 1.15 };
+    });
+    return { slots, pads, anchors, el: 0.3, padT: 2.1, padB: 4.2, padX: 1.3, crown: false };
+  }
+  const m = S.matchup, Z = 2, won = side => S.winners.length && sameSet(S.winners, side);
+  if (m.type === 'ffa') {
+    [-3.9, -1.3, 1.3, 3.9].forEach((x, i) => { slots[m.a[i]] = { x, z: Z, s: 1, role: 'ffa' }; });
+    pads.push({ x0: -5.25, x1: 5.25, z: Z, color: '#ffffff', o: 0.3 });
+    tag('Free-for-all', '', 0, Z);
+  } else {
+    const xa = m.type === '2v2' ? [-4.9, -2.3] : [-4.9], xb = m.type === '2v2' ? [2.3, 4.9] : [-0.3, 2.3, 4.9];
+    m.a.forEach((id, i) => { slots[id] = { x: xa[i], z: Z, s: 1, role: 'a' }; });
+    m.b.forEach((id, i) => { slots[id] = { x: xb[i], z: Z, s: 1, role: 'b' }; });
+    pads.push({ x0: xa[0] - 1.3, x1: xa[xa.length - 1] + 1.3, z: Z, color: '#4be1d6', o: 0.5 }, { x0: xb[0] - 1.3, x1: xb[xb.length - 1] + 1.3, z: Z, color: '#ffc93c', o: 0.5 });
+    const ca = (xa[0] + xa[xa.length - 1]) / 2, cb = (xb[0] + xb[xb.length - 1]) / 2;
+    tag(m.type === '2v2' ? 'Team A' : 'Solo star', 'a' + (won(m.a) ? ' won' : ''), ca, Z);
+    tag(m.type === '2v2' ? 'Team B' : 'The trio', 'b' + (won(m.b) ? ' won' : ''), cb, Z);
+    const vs = el('div', 'vs', 'VS'); tags.append(vs);
+    anchors.push({ el: vs, x: (xa[xa.length - 1] + xb[0]) / 2, y: 1.5, z: Z, center: true });
+  }
+  const sides = { '-1': [], 1: [] };
+  m.bench.forEach((id, i) => { const side = i % 2 ? 1 : -1, k = Math.floor(i / 2), x = side * (7.45 + (m.bench.length > 2 ? 2.15 : 1.75) * k); slots[id] = { x, z: 1.5, s: 0.68, role: 'bench' }; sides[side].push(x); });
+  for (const s of [-1, 1]) if (sides[s].length) {
+    const lo = Math.min(...sides[s]), hi = Math.max(...sides[s]);
+    pads.push({ x0: lo - 0.95, x1: hi + 0.95, z: 1.5, d: 1.9, color: '#3a2470', o: 0.45 });
+    tag('Sitting out', 'bench', (lo + hi) / 2, 1.5 - 0.3);
+  }
+  return { slots, pads, anchors, el: 0.2, padT: 2.4, padB: 4, padX: 1.2, crown: true };
+}
+
+function ensureLabels() {
+  const box = $('#labels');
+  for (const [id, l] of labels) if (!byId(id)) { l.nm.remove(); l.sc.remove(); labels.delete(id); }
+  for (const p of S.players) if (!labels.has(p.id)) {
+    const nm = el('button', 'nm'); nm.type = 'button'; nm.append(el('i'), el('span'));
+    nm.addEventListener('click', () => tap(p.id));
+    const sc = el('div', 'sc');
+    box.append(nm, sc); labels.set(p.id, { nm, sc, last: null });
+  }
+}
+function updateLabels() {
+  const lead = leaders(), m = S.matchup;
+  for (const p of S.players) {
+    const l = labels.get(p.id); if (!l) continue;
+    const bench = S.phase === 'play' && m && m.bench.includes(p.id), win = S.winners.includes(p.id);
+    l.nm.lastChild.textContent = nameOf(p);
+    l.nm.className = 'nm' + (bench ? ' bench' : '') + (win ? ' win' : '');
+    l.nm.style.setProperty('--c', color(p));
+    l.nm.setAttribute('aria-label', `${nameOf(p)}, ${p.score} point${p.score === 1 ? '' : 's'}${bench ? ', sitting out' : ''}`);
+    l.sc.style.setProperty('--c', color(p)); l.sc.style.setProperty('--t', DARK_TEXT[p.look] ? '#24103f' : '#fff');
+    l.sc.className = 'sc' + (bench ? ' bench' : '') + (lead.includes(p.id) ? ' lead' : '');
+    if (l.last !== p.score) { l.sc.textContent = p.score; if (l.last != null && !REDUCED) { void l.sc.offsetWidth; l.sc.classList.add('bump'); } l.last = p.score; }
+  }
+}
+
+function renderFlat() {
+  const f = $('#flat'), lead = leaders(); f.textContent = '';
+  const card = id => {
+    const p = byId(id), b = el('button', 'fc' + (S.winners.includes(id) ? ' win' : '') + (lead.includes(id) ? ' lead' : ''));
+    b.type = 'button'; b.dataset.id = id; b.style.setProperty('--c', color(p)); b.style.setProperty('--t', DARK_TEXT[p.look] ? '#24103f' : '#fff');
+    b.append(el('span', 'fa', nameOf(p).slice(0, 1).toUpperCase()), el('span', 'fn', nameOf(p)));
+    if (S.phase === 'play') b.append(el('span', 'fs', p.score));
+    b.addEventListener('click', () => tap(id)); return b;
+  };
+  const group = (title, ids, cls) => { const g = el('div', 'fg ' + cls), r = el('div', 'fr'); ids.forEach(i => r.append(card(i))); g.append(el('div', 'ft', title), r); return g; };
+  if (S.phase === 'setup' || !S.matchup) { f.append(group("Tonight's players", S.players.map(p => p.id), 'lobby')); return; }
+  const m = S.matchup, row = el('div', 'frow');
+  if (m.type === 'ffa') row.append(group('Free-for-all', m.a, ''));
+  else row.append(group(m.type === '2v2' ? 'Team A' : 'Solo star', m.a, 'a'), el('div', 'fvs', 'VS'), group(m.type === '2v2' ? 'Team B' : 'The trio', m.b, 'b'));
+  f.append(row); if (m.bench.length) f.append(group('Sitting out', m.bench, 'bench'));
+}
+
+function hintText() {
+  if (S.phase === 'setup' || !S.matchup) return "Who's playing tonight?";
+  const m = S.matchup, h = H(), w = S.winners;
+  if (w.length) {
+    if (m.type === 'ffa') return `${nameOf(byId(w[0]))} wins this round`;
+    if (m.type === '2v2') return `${sameSet(w, m.a) ? 'Team A' : 'Team B'} wins this round`;
+    return sameSet(w, m.a) ? `${nameOf(byId(m.a[0]))} beats the trio` : 'The trio wins this round';
+  }
+  if (m.type === 'ffa') return 'Tap whoever wins';
+  if (m.type === '1v3') return `Solo turn ${h.soloDone.filter(byId).length + 1} of ${S.players.length} · tap the winning side`;
+  const n = S.players.length, seen = new Set(Object.keys(h.opp).filter(k => k.split('-').every(i => byId(+i))));
+  for (const x of m.a) for (const y of m.b) seen.add(pairKey(x, y));
+  return `Face-offs ${seen.size} of ${(n * (n - 1)) / 2} · tap the winning team`;
+}
+function updateChrome() {
+  if (S.phase !== 'farm') { $('#roundChip').textContent = `Round ${S.round}`; $('#hint').textContent = hintText(); }
+  const isFarm = S.play === 'farm';
+  $$('#setupPlay button').forEach(b => { const on = b.dataset.play === S.play; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $$('#setupRounds button').forEach(b => { const on = +b.dataset.rounds === S.rounds; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('#rowRounds').hidden = !isFarm; $('#rowModes').hidden = isFarm;
+  $('#btnStart').lastChild.textContent = isFarm ? 'Start the game' : 'Start the party';
+  $$('#modeSeg button, #setupModes button').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('#modeHelp').textContent = isFarm ? 'Roll around the farm for stars. A mini-game ends every round.' : MODES[S.mode].help;
+  $$('#setupGames [data-game]').forEach(b => { const on = b.dataset.game === S.game; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const mc = $('#miniChip'); if (mc) { mc.textContent = S.mini || ''; mc.hidden = !(S.phase === 'play' && S.mini); }
+  const gc = $('#gameChip'); gc.textContent = GAMES[S.game].short; gc.setAttribute('aria-label', `Game: ${GAMES[S.game].name}. Tap to change`);
+  $('#btnShuffle').disabled = S.busy || S.winners.length > 0;
+  $('#btnUndo').disabled = S.busy || !S.undo.length;
+  $('#btnNext').disabled = S.busy;
+  const tied = leaders().length > 1; $('#btnCoin').classList.toggle('tied', tied); $('#coinTxt').textContent = tied ? 'Tie! Flip' : 'Coin flip';
+}
+
+function sync() {
+  app.dataset.phase = S.phase; app.dataset.n = S.players.length;
+  ensureLabels();
+  const max = Math.max(5, ...S.players.map(p => p.score)), hs = {};
+  S.players.forEach(p => { hs[p.id] = 0.45 + (1.15 * p.score) / max; });
+  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), look: p.look, nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
+  const manyB = S.matchup && S.matchup.bench.length > 2; app.style.setProperty('--bw', manyB ? 2.08 : 2.5); app.style.setProperty('--bf', manyB ? '.6rem' : '.7rem');
+  stage.setLayout(buildLayout());
+  stage.setScores(hs, S.phase === 'play' ? leaders() : []);
+  stage.setWinners(S.winners);
+  updateLabels(); updateChrome();
+  if (FLAT) renderFlat();
+}
+
+/* ---------- round flow ---------- */
+let drawTok = 0;
+async function draw(steps, title) {
+  const tok = ++drawTok;
+  if (!REDUCED) {
+    S.busy = true; updateChrome();
+    const ids = S.players.map(p => p.id); let delay = 55;
+    for (let i = 0; i < steps; i++) {
+      const id = ids[rnd(ids.length)]; stage.pulse(id); flash(id); sfx.tick();
+      await sleep(delay); if (tok !== drawTok) return; delay *= 1.22;
+    }
+    S.busy = false;
+  }
+  sync(); sfx.land();
+  if (title) banner(S.mini || title, `${GAMES[S.game].short} · ${MODES[S.matchup.type].name}`);
+}
+function flash(id) { const l = labels.get(id); if (!l) return; l.nm.classList.remove('flash'); void l.nm.offsetWidth; l.nm.classList.add('flash'); }
+function banner(big, small) {
+  const b = $('#banner'); b.textContent = big; b.append(el('small', '', small));
+  b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+}
+let toastT = 0;
+function toast(msg) { if (S.phase === 'farm' && farm) { farm.toast(msg); return; } const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+
+function award(ids, n) { ids.forEach(id => { const p = byId(id); if (p) p.score = Math.max(0, p.score + n); }); }
+
+const fair = {
+  last: null, m: null,
+  pick(type) { const m = gen(type || typeFor('mix', fair.last), sig(fair.m), type ? 8 : 0); fair.m = m; return m; },
+  commit(m) { commitRound(m, true); fair.last = m.type; },
+};
+const farmApi = {
+  $, el, sfx, reduced: REDUCED, fair,
+  phase: () => S.phase,
+  game: () => GAMES[S.game],
+  mini: type => pickMiniName(S.game, type),
+  nextGame: () => setGame(GAME_IDS[(GAME_IDS.indexOf(S.game) + 1) % GAME_IDS.length], true),
+  status(round, hint) { if (round != null) $('#roundChip').textContent = round; if (hint != null) $('#hint').textContent = hint; },
+  newGame: () => $('#dlgNew').showModal(),
+};
+async function startFarm() {
+  S.players.forEach(p => { p.name = nameOf(p); p.score = 0; });
+  Object.assign(S, { phase: 'farm', round: 1, hist: newHist(), winners: [], undo: [], matchup: null, busy: false });
+  fair.last = fair.m = null; resetMiniDecks();
+  app.dataset.phase = 'farm'; wakeLock(); sfx.pop(); updateChrome();
+  try {
+    if (!farm) farm = (await import('./farm/ui.js?v=41')).createFarm(farmApi);
+    farm.start({ players: S.players.map(p => ({ id: p.id, name: p.name, color: color(p), look: p.look })), rounds: S.rounds });
+  } catch (err) {
+    console.warn('Farm board unavailable:', err && err.message);
+    S.phase = 'setup'; S.play = 'score'; sync(); toast('The farm board could not load here, so this is scoreboard only');
+  }
+}
+function startGame() {
+  if (S.play === 'farm') { startFarm(); return; }
+  S.players.forEach(p => { p.name = nameOf(p); p.score = 0; });
+  resetMiniDecks();
+  Object.assign(S, { phase: 'play', round: 1, hist: newHist(), winners: [], undo: [], matchup: null });
+  setMatch(gen(typeFor(S.mode)));
+  app.dataset.phase = 'play';
+  wakeLock(); sfx.pop();
+  draw(9, GAMES[S.game].short);
+}
+function nextRound(mode) {
+  if (S.busy || S.coin || S.phase !== 'play') return;
+  pushUndo(); commitRound();
+  const prev = sig(S.matchup);
+  if (mode) S.mode = mode;
+  S.round++; S.winners = [];
+  setMatch(gen(typeFor(S.mode, S.matchup.type), prev));
+  draw(9, `Round ${S.round}`);
+}
+function reshuffle() {
+  if (S.busy || S.coin || S.phase !== 'play' || S.winners.length) return;
+  pushUndo();
+  setMatch(gen(S.matchup.type, sig(S.matchup), 10));
+  draw(5);
+}
+function setMode(mode) {
+  if (S.phase === 'setup') { S.mode = mode; sfx.pop(); updateChrome(); return; }
+  if (S.busy || S.coin || mode === S.mode) return;
+  if (S.winners.length) { nextRound(mode); return; }
+  pushUndo(); S.mode = mode;
+  if (mode === 'mix' || S.matchup.type === mode) { sync(); sfx.pop(); toast(mode === 'mix' ? 'Mix: a surprise round type every round' : `${MODES[mode].name} from here on`); return; }
+  setMatch(gen(mode));
+  draw(5); banner(MODES[mode].name, `Round ${S.round}`);
+}
+function tap(id) {
+  const p = byId(id); if (!p || S.coin) return;
+  if (S.phase !== 'play') { stage.pulse(id); sfx.pop(); return; }
+  if (S.busy) return;
+  const m = S.matchup;
+  if (m.bench.includes(id)) { stage.pulse(id); toast(`${nameOf(p)} is sitting out this round`); return; }
+  const side = m.type === 'ffa' ? [id] : m.a.includes(id) ? m.a : m.b;
+  pushUndo();
+  const same = sameSet(S.winners, side);
+  award(S.winners, -1);
+  if (same) { S.winners = []; sfx.undo(); } else { S.winners = side.slice(); award(side, 1); sfx.win(); }
+  sync();
+  if (!same) stage.celebrate(side);
+}
+
+/* ---------- players ---------- */
+function rosterRow(p, inGame) {
+  const row = el('div', 'prow'); row.style.setProperty('--c', color(p));
+  const look = el('button', 'look'); look.type = 'button';
+  look.title = `Change look (now: ${LOOKS[p.look]})`; look.setAttribute('aria-label', `Change look for ${nameOf(p)}, now ${LOOKS[p.look]}`);
+  look.addEventListener('click', () => {
+    const used = new Set(S.players.filter(q => q !== p).map(q => q.look)); let n = p.look;
+    for (let i = 0; i < 8; i++) { n = (n + 1) % 8; if (!used.has(n)) break; }
+    if (n === p.look || used.has(n)) { toast('All 8 looks are taken'); return; }
+    p.look = n; sfx.pop(); renderRosters(); sync(); stage.pulse(p.id);
+  });
+  const inp = el('input'); inp.type = 'text'; inp.value = p.name; inp.maxLength = 10; inp.autocomplete = 'off'; inp.spellcheck = false; inp.enterKeyHint = 'done';
+  inp.setAttribute('aria-label', 'Player name');
+  inp.addEventListener('input', () => { p.name = inp.value; updateLabels(); if (FLAT) renderFlat(); });
+  inp.addEventListener('blur', () => { p.name = inp.value.trim() || freshName(); inp.value = p.name; updateLabels(); updateChrome(); if (FLAT) renderFlat(); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  row.append(look, inp);
+  if (inGame) {
+    const pts = el('div', 'pts'), val = el('b', '', p.score), mk = (ic, d, lab) => {
+      const b = el('button'); b.type = 'button'; b.innerHTML = svg(ic); b.setAttribute('aria-label', `${lab} for ${nameOf(p)}`);
+      b.addEventListener('click', () => { award([p.id], d); val.textContent = p.score; sfx.tick(); sync(); }); return b;
+    };
+    pts.append(mk('minus', -1, 'Take away a point'), val, mk('plus', 1, 'Add a point')); row.append(pts);
+  }
+  const rm = el('button', 'rm'); rm.type = 'button'; rm.innerHTML = svg('x'); rm.setAttribute('aria-label', `Remove ${nameOf(p)}`);
+  rm.disabled = S.players.length <= 5; rm.title = rm.disabled ? 'At least 5 players are needed' : 'Remove player';
+  rm.addEventListener('click', () => removePlayer(p));
+  row.append(rm);
+  return row;
+}
+function renderRosters() {
+  const inGame = S.phase === 'play', box = inGame ? $('#dlgRoster') : $('#setupRoster');
+  $('#setupRoster').textContent = ''; $('#dlgRoster').textContent = '';
+  S.players.forEach(p => box.append(rosterRow(p, inGame)));
+  if (S.players.length < 8) {
+    const a = el('button', 'addp'); a.type = 'button'; a.innerHTML = svg('plus'); a.append('Add player');
+    a.addEventListener('click', () => {
+      const p = addPlayer();
+      if (inGame) { const h = H(); h.played[p.id] = Math.min(...S.players.filter(q => q !== p).map(q => h.played[q.id] || 0)); S.matchup.bench.push(p.id); }
+      sfx.pop(); renderRosters(); sync();
+      const inputs = $$('input', box); inputs[inputs.length - 1].select();
+    });
+    box.append(a);
+  }
+}
+function removePlayer(p) {
+  if (S.players.length <= 5) { toast('At least 5 players are needed'); return; }
+  S.players = S.players.filter(q => q !== p);
+  if (S.phase === 'play') {
+    const m = S.matchup;
+    if (m.bench.includes(p.id)) m.bench = m.bench.filter(i => i !== p.id);
+    else { award(S.winners.filter(i => i !== p.id), -1); S.winners = []; setMatch(gen(m.type)); }
+  }
+  sfx.undo(); renderRosters(); sync();
+}
+
+/* ---------- coin flip ---------- */
+function openCoin(pair) {
+  if (S.busy || S.phase !== 'play' || S.coin) return;
+  const ls = leaders(), pick = pair || (ls.length > 1 ? ls : ranked().map(p => p.id));
+  S.coin = { h: pick[0], t: pick[1], flipping: false, result: null, awarded: false };
+  for (const s of [$('#coinH'), $('#coinT')]) { s.textContent = ''; S.players.forEach(p => { const o = el('option', '', nameOf(p)); o.value = p.id; s.append(o); }); }
+  app.classList.add('coin'); stage.showCoin(); renderCoin();
+}
+function renderCoin() {
+  const c = S.coin; if (!c) return;
+  $('#coinH').value = c.h; $('#coinT').value = c.t;
+  $('#coinH').disabled = $('#coinT').disabled = c.flipping;
+  const w = c.result ? byId(c.result === 'h' ? c.h : c.t) : null;
+  $('#coinMsg').textContent = c.flipping ? 'Flipping…' : w ? `${c.result === 'h' ? 'Heads' : 'Tails'}! ${nameOf(w)} wins the flip` : 'Pick who is heads and who is tails';
+  $('#coinFlipTxt').textContent = c.result ? 'Flip again' : 'Flip the coin';
+  $('#coinFlip').disabled = c.flipping; $('#coinClose').disabled = c.flipping;
+  const a = $('#coinAward'); a.hidden = !w; a.disabled = c.awarded;
+  if (w) a.textContent = c.awarded ? 'Point added' : `+1 to ${nameOf(w)}`;
+}
+async function flipCoin() {
+  const c = S.coin; if (!c || c.flipping) return;
+  c.flipping = true; c.result = null; c.awarded = false; renderCoin(); sfx.coin();
+  const heads = Math.random() < 0.5;
+  await stage.flipCoin(heads);
+  if (S.coin !== c) return;
+  c.flipping = false; c.result = heads ? 'h' : 't'; sfx.win(); renderCoin();
+}
+function closeCoin() { if (!S.coin || S.coin.flipping) return; S.coin = null; app.classList.remove('coin'); stage.hideCoin(); sync(); }
+function coinPick(which, id) {
+  const c = S.coin, other = which === 'h' ? 't' : 'h'; c[which] = id;
+  if (c[other] === id) c[other] = S.players.find(p => p.id !== id).id;
+  c.result = null; c.awarded = false; renderCoin();
+}
+
+/* ---------- dialogs ---------- */
+let dlgSnap = null;
+function openPlayers() { if (S.busy || S.coin) return; dlgSnap = snapshot(); renderRosters(); $('#dlgPlayers').showModal(); }
+$('#dlgPlayers').addEventListener('close', () => { if (dlgSnap && dlgSnap !== snapshot()) pushUndo(dlgSnap); dlgSnap = null; sync(); });
+function openResults() {
+  if (S.phase === 'farm') {
+    if (!farm || !farm.game) return;
+    farm.fillStandings($('#rankList')); $('#dlgResultsT').textContent = 'Standings: stars, then coins'; $('#resFlip').hidden = true;
+    $('#dlgResults').showModal(); return;
+  }
+  if (S.busy || S.coin) return;
+  const list = $('#rankList'), ls = leaders(), rk = ranked(); list.textContent = '';
+  list.style.gridTemplateRows = `repeat(${Math.ceil(rk.length / 2)}, auto)`;
+  let place = 0, prev = null;
+  rk.forEach((p, i) => {
+    if (p.score !== prev) { place = i + 1; prev = p.score; }
+    const li = el('li', ls.includes(p.id) ? 'first' : ''), dot = el('span', 'dot'); dot.style.setProperty('--c', color(p));
+    li.append(el('span', 'pl', place), dot, el('span', 'rn', nameOf(p)), el('span', 'rp', p.score)); list.append(li);
+  });
+  $('#dlgResultsT').textContent = !ls.length ? 'No points yet' : ls.length === 1 ? `${nameOf(byId(ls[0]))} is in the lead` : "It's a tie at the top";
+  $('#resFlip').hidden = ls.length < 2;
+  $('#dlgResults').showModal();
+  if (ls.length === 1) { stage.celebrate(ls); sfx.win(); }
+}
+$$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+$$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+$('#resFlip').addEventListener('click', () => { $('#dlgResults').close(); openCoin(leaders()); });
+$('#resNew').addEventListener('click', () => { $('#dlgResults').close(); $('#dlgNew').showModal(); });
+$('#newSame').addEventListener('click', () => { $('#dlgNew').close(); startGame(); });
+$('#newPlayers').addEventListener('click', () => {
+  $('#dlgNew').close(); drawTok++; if (farm) farm.stop();
+  S.players.forEach(p => { p.score = 0; });
+  Object.assign(S, { phase: 'setup', matchup: null, winners: [], undo: [], busy: false, hist: newHist(), round: 1 });
+  renderRosters(); sync();
+});
+
+/* ---------- wiring ---------- */
+$('#btnStart').addEventListener('click', startGame);
+$$('#setupPlay button').forEach(b => b.addEventListener('click', () => { S.play = b.dataset.play; sfx.pop(); updateChrome(); }));
+$$('#setupRounds button').forEach(b => b.addEventListener('click', () => { S.rounds = +b.dataset.rounds; sfx.pop(); updateChrome(); }));
+$('#btnNext').addEventListener('click', () => nextRound());
+$('#btnShuffle').addEventListener('click', reshuffle);
+$('#btnUndo').addEventListener('click', undo);
+$('#btnCoin').addEventListener('click', () => openCoin());
+$('#btnPlayers').addEventListener('click', openPlayers);
+$('#btnResults').addEventListener('click', openResults);
+$('#btnNew').addEventListener('click', () => { if (!S.busy && !S.coin) $('#dlgNew').showModal(); });
+$$('#modeSeg button, #setupModes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+function setGame(g, quiet) { S.game = g; if (S.matchup && S.phase === 'play') S.mini = pickMiniName(g, S.matchup.type); updateChrome(); if (!quiet) { sfx.pop(); toast(`Playing ${GAMES[g].name}`); } }
+$$('#setupGames [data-game]').forEach(b => b.addEventListener('click', () => { if (!rolling) setGame(b.dataset.game); }));
+$('#miniChip').addEventListener('click', rerollMini);
+$('#gameChip').addEventListener('click', () => setGame(GAME_IDS[(GAME_IDS.indexOf(S.game) + 1) % GAME_IDS.length]));
+let rolling = false;
+$('#gameDice').addEventListener('click', async () => {
+  if (rolling) return;
+  const pick = GAME_IDS[rnd(GAME_IDS.length)], d = $('#gameDice');
+  if (!REDUCED) {
+    rolling = true; d.classList.add('roll');
+    let i = GAME_IDS.indexOf(S.game), delay = 70;
+    const steps = 9 + ((GAME_IDS.indexOf(pick) - i - 9) % 3 + 3) % 3;
+    for (let k = 0; k < steps; k++) { i = (i + 1) % 3; setGame(GAME_IDS[i], true); sfx.tick(); await sleep(delay); delay *= 1.16; }
+    rolling = false; d.classList.remove('roll');
+  }
+  setGame(pick, true); sfx.land(); toast(`Tonight: ${GAMES[pick].name}`);
+});
+$('#coinFlip').addEventListener('click', flipCoin);
+$('#coinClose').addEventListener('click', closeCoin);
+$('#coinAward').addEventListener('click', () => { const c = S.coin; if (!c || !c.result || c.awarded) return; pushUndo(); award([c.result === 'h' ? c.h : c.t], 1); c.awarded = true; sfx.pop(); sync(); renderCoin(); });
+$('#coinH').addEventListener('change', e => coinPick('h', +e.target.value));
+$('#coinT').addEventListener('change', e => coinPick('t', +e.target.value));
+$('#btnSound').addEventListener('click', () => {
+  S.sound = !S.sound; const b = $('#btnSound'); setIcon(b, S.sound ? 'sound' : 'mute');
+  b.setAttribute('aria-pressed', S.sound); b.setAttribute('aria-label', S.sound ? 'Sound on' : 'Sound off'); if (S.sound) sfx.pop();
+});
+let lock = null;
+async function wakeLock() { try { if (navigator.wakeLock && S.phase !== 'setup') lock = await navigator.wakeLock.request('screen'); } catch (_) { /* optional */ } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wakeLock(); });
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $('dialog[open]')) return;
+  const k = e.key.toLowerCase();
+  if (S.coin) { if (k === 'escape') closeCoin(); else if (k === 'c' || k === ' ') { e.preventDefault(); flipCoin(); } return; }
+  if (S.phase !== 'play') return;
+  if (k === 'n') nextRound(); else if (k === 'r') reshuffle(); else if (k === 'u') undo(); else if (k === 'c') openCoin();
+  else if (k === '1') setMode('ffa'); else if (k === '2') setMode('1v3'); else if (k === '3') setMode('2v2');
+});
+
+/* ---------- flat fallback (no WebGL) ---------- */
+function flatStage() {
+  const c2 = $('#c2'); let rot = 0;
+  const pulse = id => { const c = $(`#flat .fc[data-id="${id}"]`); if (c) { c.classList.remove('pulse'); void c.offsetWidth; c.classList.add('pulse'); } };
+  return {
+    setPlayers() {}, setScores() {}, setLayout() {}, setWinners() {}, pulse, celebrate: ids => ids.forEach(pulse),
+    showCoin() { rot = 0; c2.style.transition = 'none'; c2.style.transform = 'rotateX(0deg)'; $('#coin2d').hidden = false; },
+    flipCoin(heads) {
+      rot = Math.ceil(rot / 360) * 360 + 1800 + (heads ? 0 : 180);
+      c2.style.transition = REDUCED ? 'none' : 'transform 1.9s cubic-bezier(.2,.7,.2,1)'; c2.style.transform = `rotateX(${rot}deg)`;
+      return sleep(REDUCED ? 50 : 1950);
+    },
+    hideCoin() { $('#coin2d').hidden = true; },
+  };
+}
+
+async function init() {
+  for (let i = 0; i < 6; i++) addPlayer();
+  try {
+    if (new URLSearchParams(location.search).has('flat')) throw new Error('flat mode requested');
+    const mod = await import('./stage.js?v=27');
+    stage = mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
+  } catch (err) {
+    console.warn('3D board unavailable, using the flat board:', err && err.message);
+    stage = flatStage(); FLAT = true; app.classList.add('flat');
+  }
+  renderRosters(); sync();
+  window.__jam = { S, stage, get farm() { return farm; } };
+}
+init();
