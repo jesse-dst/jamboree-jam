@@ -190,9 +190,9 @@ export function createStage({ canvas, host, onTap, reduced = false }) {
     return g;
   }
 
-  function buildFigure(color, look, photo) {
+  function buildFigure(color, look, photo, outfit) {
     if (photo) {
-      const { fig, shirt } = buildCharacter(THREE, photo, color);
+      const { fig, shirt } = buildCharacter(THREE, photo, color, outfit);
       const acc = new THREE.Group(); fig.add(acc);
       const crown = buildCrown(); crown.position.y = 2.6; crown.visible = false; fig.add(crown);
       fig.userData = { colMat: shirt, acc, crown };
@@ -294,11 +294,11 @@ export function createStage({ canvas, host, onTap, reduced = false }) {
         pawns.set(d.id, p);
       }
       p.nameEl = d.nameEl; p.scoreEl = d.scoreEl;
-      if (p.color !== d.color || p.look !== d.look || p.photo !== d.photo) {
+      if (p.color !== d.color || p.look !== d.look || p.photo !== d.photo || p.outfit !== d.outfit) {
         if (p.fig) { p.root.remove(p.fig); p.fig.userData.colMat.dispose(); }
-        p.fig = buildFigure(d.color, d.look, d.photo); p.root.add(p.fig);
+        p.fig = buildFigure(d.color, d.look, d.photo, d.outfit); p.root.add(p.fig);
         p.podium.material.color.set(d.color).lerp(new THREE.Color(0xffffff), 0.42);
-        p.color = d.color; p.look = d.look; p.photo = d.photo; p.pulse = Math.max(p.pulse, 0.6);
+        p.color = d.color; p.look = d.look; p.photo = d.photo; p.outfit = d.outfit; p.pulse = Math.max(p.pulse, 0.6);
       }
     }
   }
