@@ -1,5 +1,6 @@
 import { pickMiniName, resetMiniDecks } from './minigames.js';
-// Jamboree Jam: party scoreboard logic. State lives in memory only.
+import { cartoonize } from './avatar.js';
+// Jamboree Jam: party scoreboard logic. Game state lives in memory; the roster (names, looks, photos) is saved on this device.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -35,6 +36,7 @@ const ICONS = {
   next: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   play: '<polygon points="6 3 20 12 6 21 6 3"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
   minus: '<path d="M5 12h14"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r=".6"/><circle cx="15.5" cy="8.5" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="8.5" cy="15.5" r=".6"/><circle cx="15.5" cy="15.5" r=".6"/>',
@@ -54,6 +56,10 @@ const labels = new Map(); // id -> { nm, sc, last }
 const byId = id => S.players.find(p => p.id === id);
 const color = p => COLORS[p.look];
 const nameOf = p => p.name.trim() || 'Player';
+const face = (e, p) => { if (p.photo) { e.style.backgroundImage = `url(${p.photo})`; e.classList.add('ph'); } return e; };
+const ROSTER_KEY = 'jamboree.roster';
+function saveRoster() { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(p => ({ name: p.name, look: p.look, photo: p.photo || null })))); } catch (_) { toast('Could not save the players on this device'); } }
+function loadRoster() { try { const a = JSON.parse(localStorage.getItem(ROSTER_KEY)); return Array.isArray(a) && a.length >= 5 && a.length <= 8 ? a : null; } catch (_) { return null; } }
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -220,7 +226,7 @@ function renderFlat() {
   const card = id => {
     const p = byId(id), b = el('button', 'fc' + (S.winners.includes(id) ? ' win' : '') + (lead.includes(id) ? ' lead' : ''));
     b.type = 'button'; b.dataset.id = id; b.style.setProperty('--c', color(p)); b.style.setProperty('--t', DARK_TEXT[p.look] ? '#24103f' : '#fff');
-    b.append(el('span', 'fa', nameOf(p).slice(0, 1).toUpperCase()), el('span', 'fn', nameOf(p)));
+    b.append(face(el('span', 'fa', p.photo ? '' : nameOf(p).slice(0, 1).toUpperCase()), p), el('span', 'fn', nameOf(p)));
     if (S.phase === 'play') b.append(el('span', 'fs', p.score));
     b.addEventListener('click', () => tap(id)); return b;
   };
@@ -251,9 +257,8 @@ function updateChrome() {
   const isFarm = S.play === 'farm';
   $$('#setupPlay button').forEach(b => { const on = b.dataset.play === S.play; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $$('#setupRounds button').forEach(b => { const on = +b.dataset.rounds === S.rounds; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  $('#rowRounds').hidden = !isFarm; $('#rowModes').hidden = isFarm;
+  $('#rowRounds').hidden = !isFarm;
   $('#btnStart').lastChild.textContent = isFarm ? 'Start the game' : 'Start the party';
-  $$('#modeSeg button, #setupModes button').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('#modeHelp').textContent = isFarm ? 'Roll around the farm for stars. A mini-game ends every round.' : MODES[S.mode].help;
   $$('#setupGames [data-game]').forEach(b => { const on = b.dataset.game === S.game; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const mc = $('#miniChip'); if (mc) { mc.textContent = S.mini || ''; mc.hidden = !(S.phase === 'play' && S.mini); }
@@ -261,7 +266,7 @@ function updateChrome() {
   $('#btnShuffle').disabled = S.busy || S.winners.length > 0;
   $('#btnUndo').disabled = S.busy || !S.undo.length;
   $('#btnNext').disabled = S.busy;
-  const tied = leaders().length > 1; $('#btnCoin').classList.toggle('tied', tied); $('#coinTxt').textContent = tied ? 'Tie! Flip' : 'Coin flip';
+  const tied = leaders().length > 1; $('#btnCoin').classList.toggle('tied', tied); $('#coinTxt').textContent = tied ? 'Tie! Flip' : 'Tie? Flip';
 }
 
 function sync() {
@@ -269,7 +274,7 @@ function sync() {
   ensureLabels();
   const max = Math.max(5, ...S.players.map(p => p.score)), hs = {};
   S.players.forEach(p => { hs[p.id] = 0.45 + (1.15 * p.score) / max; });
-  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), look: p.look, nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
+  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), look: p.look, photo: p.photo, nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
   const manyB = S.matchup && S.matchup.bench.length > 2; app.style.setProperty('--bw', manyB ? 2.08 : 2.5); app.style.setProperty('--bf', manyB ? '.6rem' : '.7rem');
   stage.setLayout(buildLayout());
   stage.setScores(hs, S.phase === 'play' ? leaders() : []);
@@ -306,7 +311,7 @@ function award(ids, n) { ids.forEach(id => { const p = byId(id); if (p) p.score 
 
 const fair = {
   last: null, m: null,
-  pick(type) { const m = gen(type || typeFor('mix', fair.last), sig(fair.m), type ? 8 : 0); fair.m = m; return m; },
+  pick(type) { const m = gen(type || 'ffa', sig(fair.m), type ? 8 : 0); fair.m = m; return m; },
   commit(m) { commitRound(m, true); fair.last = m.type; },
 };
 const farmApi = {
@@ -324,8 +329,8 @@ async function startFarm() {
   fair.last = fair.m = null; resetMiniDecks();
   app.dataset.phase = 'farm'; wakeLock(); sfx.pop(); updateChrome();
   try {
-    if (!farm) farm = (await import('./farm/ui.js?v=41')).createFarm(farmApi);
-    farm.start({ players: S.players.map(p => ({ id: p.id, name: p.name, color: color(p), look: p.look })), rounds: S.rounds });
+    if (!farm) farm = (await import('./farm/ui.js?v=42')).createFarm(farmApi);
+    farm.start({ players: S.players.map(p => ({ id: p.id, name: p.name, color: color(p), look: p.look, photo: p.photo })), rounds: S.rounds });
   } catch (err) {
     console.warn('Farm board unavailable:', err && err.message);
     S.phase = 'setup'; S.play = 'score'; sync(); toast('The farm board could not load here, so this is scoreboard only');
@@ -356,15 +361,6 @@ function reshuffle() {
   setMatch(gen(S.matchup.type, sig(S.matchup), 10));
   draw(5);
 }
-function setMode(mode) {
-  if (S.phase === 'setup') { S.mode = mode; sfx.pop(); updateChrome(); return; }
-  if (S.busy || S.coin || mode === S.mode) return;
-  if (S.winners.length) { nextRound(mode); return; }
-  pushUndo(); S.mode = mode;
-  if (mode === 'mix' || S.matchup.type === mode) { sync(); sfx.pop(); toast(mode === 'mix' ? 'Mix: a surprise round type every round' : `${MODES[mode].name} from here on`); return; }
-  setMatch(gen(mode));
-  draw(5); banner(MODES[mode].name, `Round ${S.round}`);
-}
 function tap(id) {
   const p = byId(id); if (!p || S.coin) return;
   if (S.phase !== 'play') { stage.pulse(id); sfx.pop(); return; }
@@ -391,12 +387,20 @@ function rosterRow(p, inGame) {
     if (n === p.look || used.has(n)) { toast('All 8 looks are taken'); return; }
     p.look = n; sfx.pop(); renderRosters(); sync(); stage.pulse(p.id);
   });
+  face(look, p);
+  const cam = el('label', 'cam'); cam.title = p.photo ? 'Change photo' : 'Add a photo'; cam.innerHTML = svg('camera');
+  const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.setAttribute('aria-label', `${p.photo ? 'Change' : 'Add'} photo for ${nameOf(p)}`); cam.append(file);
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; if (!f) return;
+    try { p.photo = await cartoonize(f); sfx.pop(); renderRosters(); sync(); stage.pulse(p.id); }
+    catch (err) { toast(err.message || 'Could not use that picture'); }
+  });
   const inp = el('input'); inp.type = 'text'; inp.value = p.name; inp.maxLength = 10; inp.autocomplete = 'off'; inp.spellcheck = false; inp.enterKeyHint = 'done';
   inp.setAttribute('aria-label', 'Player name');
   inp.addEventListener('input', () => { p.name = inp.value; updateLabels(); if (FLAT) renderFlat(); });
-  inp.addEventListener('blur', () => { p.name = inp.value.trim() || freshName(); inp.value = p.name; updateLabels(); updateChrome(); if (FLAT) renderFlat(); });
+  inp.addEventListener('blur', () => { p.name = inp.value.trim() || freshName(); inp.value = p.name; saveRoster(); updateLabels(); updateChrome(); if (FLAT) renderFlat(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
-  row.append(look, inp);
+  row.append(look, cam, inp);
   if (inGame) {
     const pts = el('div', 'pts'), val = el('b', '', p.score), mk = (ic, d, lab) => {
       const b = el('button'); b.type = 'button'; b.innerHTML = svg(ic); b.setAttribute('aria-label', `${lab} for ${nameOf(p)}`);
@@ -412,6 +416,7 @@ function rosterRow(p, inGame) {
 }
 function renderRosters() {
   const inGame = S.phase === 'play', box = inGame ? $('#dlgRoster') : $('#setupRoster');
+  saveRoster();
   $('#setupRoster').textContent = ''; $('#dlgRoster').textContent = '';
   S.players.forEach(p => box.append(rosterRow(p, inGame)));
   if (S.players.length < 8) {
@@ -486,7 +491,7 @@ function openResults() {
   let place = 0, prev = null;
   rk.forEach((p, i) => {
     if (p.score !== prev) { place = i + 1; prev = p.score; }
-    const li = el('li', ls.includes(p.id) ? 'first' : ''), dot = el('span', 'dot'); dot.style.setProperty('--c', color(p));
+    const li = el('li', ls.includes(p.id) ? 'first' : ''), dot = face(el('span', 'dot'), p); dot.style.setProperty('--c', color(p));
     li.append(el('span', 'pl', place), dot, el('span', 'rn', nameOf(p)), el('span', 'rp', p.score)); list.append(li);
   });
   $('#dlgResultsT').textContent = !ls.length ? 'No points yet' : ls.length === 1 ? `${nameOf(byId(ls[0]))} is in the lead` : "It's a tie at the top";
@@ -517,7 +522,6 @@ $('#btnCoin').addEventListener('click', () => openCoin());
 $('#btnPlayers').addEventListener('click', openPlayers);
 $('#btnResults').addEventListener('click', openResults);
 $('#btnNew').addEventListener('click', () => { if (!S.busy && !S.coin) $('#dlgNew').showModal(); });
-$$('#modeSeg button, #setupModes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 function setGame(g, quiet) { S.game = g; if (S.matchup && S.phase === 'play') S.mini = pickMiniName(g, S.matchup.type); updateChrome(); if (!quiet) { sfx.pop(); toast(`Playing ${GAMES[g].name}`); } }
 $$('#setupGames [data-game]').forEach(b => b.addEventListener('click', () => { if (!rolling) setGame(b.dataset.game); }));
 $('#miniChip').addEventListener('click', rerollMini);
@@ -553,7 +557,6 @@ document.addEventListener('keydown', e => {
   if (S.coin) { if (k === 'escape') closeCoin(); else if (k === 'c' || k === ' ') { e.preventDefault(); flipCoin(); } return; }
   if (S.phase !== 'play') return;
   if (k === 'n') nextRound(); else if (k === 'r') reshuffle(); else if (k === 'u') undo(); else if (k === 'c') openCoin();
-  else if (k === '1') setMode('ffa'); else if (k === '2') setMode('1v3'); else if (k === '3') setMode('2v2');
 });
 
 /* ---------- flat fallback (no WebGL) ---------- */
@@ -573,10 +576,12 @@ function flatStage() {
 }
 
 async function init() {
-  for (let i = 0; i < 6; i++) addPlayer();
+  const saved = loadRoster();
+  if (saved) saved.forEach(q => { const p = addPlayer(); p.name = String(q.name || p.name).slice(0, 10); if (q.look >= 0 && q.look < 8) p.look = q.look; if (typeof q.photo === 'string' && q.photo.startsWith('data:image/')) p.photo = q.photo; });
+  else for (let i = 0; i < 6; i++) addPlayer();
   try {
     if (new URLSearchParams(location.search).has('flat')) throw new Error('flat mode requested');
-    const mod = await import('./stage.js?v=27');
+    const mod = await import('./stage.js?v=28');
     stage = mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
   } catch (err) {
     console.warn('3D board unavailable, using the flat board:', err && err.message);

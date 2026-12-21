@@ -461,12 +461,11 @@ async function land(G, host, p, start) {
 }
 
 /* ---------- mini-games ---------- */
-// Which kind of game ends the round. Mario Party most often, Flip 7 fairly often, the coin flip challenge now and then.
-export function pickMini(G, allow = { mario: true, flip7: true, coin: true }) {
+// Which kind of game ends the round: Mario Party most often, Flip 7 fairly often. (The coin flip only settles ties now.)
+export function pickMini(G, allow = { mario: true, flip7: true }) {
   const w = [];
   if (allow.mario) w.push(['mario', 60]);
   if (allow.flip7) w.push(['flip7', G.lastMini === 'flip7' ? 14 : 28]);
-  if (allow.coin) w.push(['coin', G.lastMini === 'coin' ? 2 : 12]);
   if (!w.length) w.push(['mario', 1]);
   let t = G.rng() * w.reduce((s, x) => s + x[1], 0), pick = w[0][0];
   for (const [k, v] of w) { t -= v; if (t <= 0) { pick = k; break; } }

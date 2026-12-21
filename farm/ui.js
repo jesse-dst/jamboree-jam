@@ -18,7 +18,7 @@ export function createFarm(api) {
   const meta = new Map();
   let G = null, tok = 0, arrows = null, keyFn = null, rem = 16;
   const btn = (txt, cls = '') => { const b = el('button', 'btn ' + cls, txt); b.type = 'button'; return b; };
-  const dot = id => { const d = el('i', 'dot'); d.style.setProperty('--c', meta.get(id).color); return d; };
+  const dot = id => { const d = el('i', 'dot'), q = meta.get(id); d.style.setProperty('--c', q.color); if (q.photo) { d.style.backgroundImage = `url(${q.photo})`; d.classList.add('ph'); } return d; };
   const coins = n => `${n} coin${n === 1 ? '' : 's'}`;
 
   /* ---------- player cards ---------- */
@@ -201,14 +201,22 @@ export function createFarm(api) {
       head.append(el('h3', '', `Round ${G.round} mini-game`)); if (doubled(G)) head.append(el('span', 'dbl', 'Double coins'));
       const spin = btn('Spin again'), skip = btn('No winner'), done = btn('Give the coins', 'primary');
       foot.append(spin, skip, done); card.append(head, kinds, body, info, foot);
-      const tiles = {}; let kind = null, winners = [], prize = 0, m = null, busy = false;
-      for (const k of ['mario', 'flip7', 'coin']) {
-        const b = el('button', 'mgt'); b.type = 'button'; b.append(el('b', '', k === 'coin' ? 'Coin Flip' : KIND_NAME[k]), el('small', '', k === 'mario' ? 'mini-game' : k === 'flip7' ? 'card game' : 'challenge'));
+      const tiles = {}; let kind = null, winners = [], prize = 0, m = null, busy = false, tie = null;
+      for (const k of ['mario', 'flip7']) {
+        const b = el('button', 'mgt'); b.type = 'button'; b.append(el('b', '', KIND_NAME[k]), el('small', '', k === 'mario' ? 'mini-game' : 'card game'));
         b.addEventListener('click', () => { if (!busy) { sfx.pop(); setKind(k); } }); tiles[k] = b; kinds.append(b);
       }
       const light = k => { for (const t in tiles) tiles[t].classList.toggle('on', t === k); };
       const setWin = (ids, amount, text) => { winners = ids; prize = amount; done.disabled = !ids.length; info.textContent = text; body.querySelectorAll('.mgp').forEach(b => b.classList.toggle('win', ids.includes(+b.dataset.id))); if (ids.length) sfx.win(); };
-      const pchip = (id, onTap) => { const b = chip(id); b.dataset.id = id; b.addEventListener('click', onTap); return b; };
+      const pchip = (id, onTap) => { const b = chip(id); b.dataset.id = id; b.addEventListener('click', () => (tie ? tieTap(id, b) : onTap())); return b; };
+      const tieBtn = btn("It's a tie", 'sm');
+      function tieTap(id, b) { tie.ids = tie.ids.includes(id) ? tie.ids.filter(x => x !== id) : [...tie.ids, id]; b.classList.toggle('win', tie.ids.includes(id)); tieBtn.disabled = tie.ids.length < 2; sfx.pop(); }
+      tieBtn.addEventListener('click', () => {
+        if (busy) return;
+        if (!tie) { tie = { ids: [], key: kind === 'flip7' ? 'flip7' : 'ffa' }; setWin([], 0, 'Tap everyone who tied, then flip'); tieBtn.textContent = 'Flip for it'; tieBtn.disabled = true; return; }
+        const t = tie; tie = null; showCoin(t.ids, t.key);
+      });
+      const tieRow = () => { tie = null; tieBtn.textContent = "It's a tie"; tieBtn.disabled = false; const r = el('div', 'mgr'); r.append(tieBtn); return r; };
 
       function showMario(type) {
         m = api.fair.pick(type); body.textContent = '';
@@ -226,18 +234,19 @@ export function createFarm(api) {
         else if (m.type === '1v3') row.append(side(m.a, 'Solo', 'a', miniPrize(G, '1v3', 'solo'), `${player(G, m.a[0]).name} wins ${coins(miniPrize(G, '1v3', 'solo'))}`), el('span', 'vs2', 'vs'), side(m.b, 'The trio', 'b', miniPrize(G, '1v3', 'trio'), `The trio wins ${coins(miniPrize(G, '1v3', 'trio'))} each`));
         else row.append(side(m.a, 'Team A', 'a', miniPrize(G, '2v2'), `Team A wins ${coins(miniPrize(G, '2v2'))} each`), el('span', 'vs2', 'vs'), side(m.b, 'Team B', 'b', miniPrize(G, '2v2'), `Team B wins ${coins(miniPrize(G, '2v2'))} each`));
         body.append(row);
+        if (m.type === 'ffa') body.append(tieRow());
         if (m.bench.length) body.append(el('p', 'mgbench', 'Sitting out: ' + m.bench.map(id => player(G, id).name).join(', ')));
         setWin([], 0, m.type === 'ffa' ? `Play it, then tap the winner. ${coins(miniPrize(G, 'ffa'))} to win.` : 'Play it, then tap the winning side.');
       }
       function showFlip7() {
         body.textContent = ''; const r = el('div', 'mgps all');
         G.players.forEach(p => r.append(pchip(p.id, () => setWin([p.id], miniPrize(G, 'flip7'), `${p.name} wins ${coins(miniPrize(G, 'flip7'))}`))));
-        body.append(el('p', 'mgbench', 'Everybody plays a hand of Flip 7.'), r);
+        body.append(el('p', 'mgbench', 'Everybody plays a hand of Flip 7.'), r, tieRow());
         setWin([], 0, `Tap the winner. ${coins(miniPrize(G, 'flip7'))} to win.`);
       }
-      function showCoin() {
-        body.textContent = '';
-        let queue = G.players.map(p => p.id).sort(() => Math.random() - 0.5);
+      function showCoin(ids, key) {
+        body.textContent = ''; body.append(el('p', 'mgbench', 'Tie! A coin flip decides the winner.'));
+        let queue = ids.slice().sort(() => Math.random() - 0.5);
         const r = el('div', 'mgps all'), cn = coin(true), flip = btn('Flip', 'primary sm'), line = el('div', 'mgr');
         const chips = {}; queue.forEach(id => { chips[id] = chip(id); chips[id].dataset.id = id; chips[id].disabled = true; r.append(chips[id]); });
         line.append(cn.el, flip); body.append(r, line);
@@ -245,20 +254,20 @@ export function createFarm(api) {
         flip.addEventListener('click', async () => {
           if (busy || queue.length < 2) return; busy = true; flip.disabled = true;
           const heads = Math.random() < 0.5, a = queue.shift(), b = queue.shift(), w = heads ? a : b, l = heads ? b : a;
-          await cn.flip(heads); if (kind !== 'coin') { busy = false; return; }
+          await cn.flip(heads); if (!body.contains(r)) { busy = false; return; }
           chips[l].classList.add('out'); queue.push(w); busy = false;
-          if (queue.length === 1) { flip.hidden = true; for (const id in chips) chips[id].classList.remove('up'); setWin([w], miniPrize(G, 'coin'), `${player(G, w).name} wins the challenge and ${coins(miniPrize(G, 'coin'))}`); }
+          if (queue.length === 1) { flip.hidden = true; for (const id in chips) chips[id].classList.remove('up'); setWin([w], miniPrize(G, key), `${player(G, w).name} wins the coin flip and ${coins(miniPrize(G, key))}`); }
           else { flip.disabled = false; sfx.pop(); next(); }
         });
         setWin([], 0, ''); next();
       }
-      function setKind(k) { kind = k; light(k); if (k === 'mario') showMario(); else if (k === 'flip7') showFlip7(); else showCoin(); }
+      function setKind(k) { kind = k; light(k); if (k === 'mario') showMario(); else showFlip7(); }
       async function roll() {
         if (busy) return; busy = true; spin.disabled = skip.disabled = done.disabled = true; body.textContent = ''; info.textContent = 'Picking the game';
-        const pick = pickMini(G), order = ['mario', 'flip7', 'coin'];
-        let i = Math.floor(Math.random() * 3); const steps = 9 + ((order.indexOf(pick) - i - 9) % 3 + 3) % 3;
+        const pick = pickMini(G), order = ['mario', 'flip7'];
+        let i = Math.floor(Math.random() * 2); const steps = 9 + ((order.indexOf(pick) - i - 9) % 2 + 2) % 2;
         let delay = 70;
-        for (let k = 0; k < steps; k++) { i = (i + 1) % 3; light(order[i]); sfx.tick(); await wait(delay); delay *= 1.17; }
+        for (let k = 0; k < steps; k++) { i = (i + 1) % 2; light(order[i]); sfx.tick(); await wait(delay); delay *= 1.17; }
         busy = false; spin.disabled = skip.disabled = false; sfx.land(); setKind(pick);
       }
       const finish = give => {
