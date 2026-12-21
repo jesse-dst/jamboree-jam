@@ -1,5 +1,5 @@
 import { pickMiniName, resetMiniDecks } from './minigames.js';
-import { cartoonize } from './avatar.js';
+import { loadImage, cropFace } from './avatar.js';
 // Jamboree Jam: party scoreboard logic. Game state lives in memory; the roster (names, looks, photos) is saved on this device.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -329,7 +329,7 @@ async function startFarm() {
   fair.last = fair.m = null; resetMiniDecks();
   app.dataset.phase = 'farm'; wakeLock(); sfx.pop(); updateChrome();
   try {
-    if (!farm) farm = (await import('./farm/ui.js?v=42')).createFarm(farmApi);
+    if (!farm) farm = (await import('./farm/ui.js?v=43')).createFarm(farmApi);
     farm.start({ players: S.players.map(p => ({ id: p.id, name: p.name, color: color(p), look: p.look, photo: p.photo })), rounds: S.rounds });
   } catch (err) {
     console.warn('Farm board unavailable:', err && err.message);
@@ -388,13 +388,9 @@ function rosterRow(p, inGame) {
     p.look = n; sfx.pop(); renderRosters(); sync(); stage.pulse(p.id);
   });
   face(look, p);
-  const cam = el('label', 'cam'); cam.title = p.photo ? 'Change photo' : 'Add a photo'; cam.innerHTML = svg('camera');
-  const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.setAttribute('aria-label', `${p.photo ? 'Change' : 'Add'} photo for ${nameOf(p)}`); cam.append(file);
-  file.addEventListener('change', async () => {
-    const f = file.files[0]; if (!f) return;
-    try { p.photo = await cartoonize(f); sfx.pop(); renderRosters(); sync(); stage.pulse(p.id); }
-    catch (err) { toast(err.message || 'Could not use that picture'); }
-  });
+  const cam = el('button', 'cam'); cam.type = 'button'; cam.innerHTML = svg('camera');
+  cam.title = p.photo ? 'Change face' : 'Add a face'; cam.setAttribute('aria-label', `${p.photo ? 'Change' : 'Add'} face for ${nameOf(p)}`);
+  cam.addEventListener('click', () => openFace(p));
   const inp = el('input'); inp.type = 'text'; inp.value = p.name; inp.maxLength = 10; inp.autocomplete = 'off'; inp.spellcheck = false; inp.enterKeyHint = 'done';
   inp.setAttribute('aria-label', 'Player name');
   inp.addEventListener('input', () => { p.name = inp.value; updateLabels(); if (FLAT) renderFlat(); });
@@ -440,6 +436,50 @@ function removePlayer(p) {
   }
   sfx.undo(); renderRosters(); sync();
 }
+
+/* ---------- face picker: one family picture, tap each player's face ---------- */
+// The picture stays loaded (in memory only) so the next player's face can be picked from the same photo.
+const FP = { img: null, p: null, cx: 0, cy: 0, scale: 1, picked: false };
+const fpR = () => +$('#faceSize').value * Math.min(FP.img.naturalWidth, FP.img.naturalHeight);
+function openFace(p) {
+  FP.p = p; FP.picked = false; $('#dlgFaceT').textContent = `Pick ${nameOf(p)}'s face`;
+  $('#dlgFace').showModal(); drawFace();
+}
+function drawFace() {
+  const cv = $('#faceCv'), img = FP.img, has = !!img;
+  cv.hidden = !has; $('#faceEmpty').hidden = has; $('#faceUse').disabled = !FP.picked;
+  $('#faceFileBtn').firstChild.textContent = has ? 'Other picture' : 'Choose picture';
+  if (!has) return;
+  const box = $('#facePick'), dlg = $('#dlgFace .dlg'); cv.style.height = '0px';
+  const maxW = box.clientWidth || 600, maxH = Math.max(140, innerHeight * 0.92 - (dlg.offsetHeight - box.offsetHeight) - 8);
+  FP.scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+  const w = Math.round(img.naturalWidth * FP.scale), h = Math.round(img.naturalHeight * FP.scale), dpr = devicePixelRatio || 1;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr * FP.scale, 0, 0, dpr * FP.scale, 0, 0);
+  ctx.drawImage(img, 0, 0);
+  if (!FP.picked) return;
+  const r = fpR();
+  ctx.fillStyle = 'rgba(14,5,34,.55)'; ctx.beginPath(); ctx.rect(0, 0, img.naturalWidth, img.naturalHeight); ctx.arc(FP.cx, FP.cy, r, 0, Math.PI * 2, true); ctx.fill();
+  ctx.lineWidth = 3 / FP.scale; ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(FP.cx, FP.cy, r, 0, Math.PI * 2); ctx.stroke();
+}
+function facePoint(e) {
+  if (!FP.img) return;
+  const b = $('#faceCv').getBoundingClientRect();
+  FP.cx = (e.clientX - b.left) / FP.scale; FP.cy = (e.clientY - b.top) / FP.scale; FP.picked = true; drawFace();
+}
+$('#faceCv').addEventListener('pointerdown', e => { e.currentTarget.setPointerCapture(e.pointerId); facePoint(e); });
+$('#faceCv').addEventListener('pointermove', e => { if (e.buttons) facePoint(e); });
+$('#faceSize').addEventListener('input', drawFace);
+$('#faceFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { FP.img = await loadImage(URL.createObjectURL(f)); FP.picked = false; drawFace(); }
+  catch (err) { toast(err.message || 'Could not use that picture'); }
+});
+$('#faceUse').addEventListener('click', () => {
+  const p = FP.p; if (!p || !FP.img || !FP.picked) return;
+  p.photo = cropFace(FP.img, FP.cx, FP.cy, fpR());
+  $('#dlgFace').close(); sfx.pop(); renderRosters(); sync(); stage.pulse(p.id);
+});
 
 /* ---------- coin flip ---------- */
 function openCoin(pair) {
@@ -581,7 +621,7 @@ async function init() {
   else for (let i = 0; i < 6; i++) addPlayer();
   try {
     if (new URLSearchParams(location.search).has('flat')) throw new Error('flat mode requested');
-    const mod = await import('./stage.js?v=28');
+    const mod = await import('./stage.js?v=29');
     stage = mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
   } catch (err) {
     console.warn('3D board unavailable, using the flat board:', err && err.message);

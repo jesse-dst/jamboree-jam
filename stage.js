@@ -1,6 +1,6 @@
 // 3D party board: pawns on score podiums, drag to look around, tap to pick winners.
 import * as THREE from './vendor/three.module.min.js';
-import { faceSprite } from './avatar.js';
+import { buildCharacter } from './avatar.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -191,16 +191,16 @@ export function createStage({ canvas, host, onTap, reduced = false }) {
   }
 
   function buildFigure(color, look, photo) {
+    if (photo) {
+      const { fig, shirt } = buildCharacter(THREE, photo, color);
+      const acc = new THREE.Group(); fig.add(acc);
+      const crown = buildCrown(); crown.position.y = 2.6; crown.visible = false; fig.add(crown);
+      fig.userData = { colMat: shirt, acc, crown };
+      return fig;
+    }
     const fig = new THREE.Group();
     const colMat = std(color, { roughness: 0.42 });
     fig.add(part(G.body, colMat));
-    if (photo) {
-      fig.add(faceSprite(THREE, photo, color));
-      const acc = buildAccessory(look, colMat); fig.add(acc);
-      const crown = buildCrown(); crown.position.y = 2.6; crown.visible = false; fig.add(crown);
-      fig.userData = { colMat, acc, crown };
-      return fig;
-    }
     fig.add(part(G.head, M.skin, 0, 1.45, 0));
     const hair = part(G.hair, colMat, 0, 1.45, 0); hair.rotation.x = -0.42; fig.add(hair);
     for (const s of [-1, 1]) {

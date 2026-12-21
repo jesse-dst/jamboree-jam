@@ -1,6 +1,6 @@
 // Farm Party: the 3D cartoon farm board. Draws the map, spaces, places, pawns and stars.
 import * as THREE from '../vendor/three.module.min.js';
-import { faceSprite } from '../avatar.js';
+import { buildCharacter } from '../avatar.js';
 import { MAPW, MAPH, LOCS } from './core.js';
 
 const TAU = Math.PI * 2, K = 0.1;
@@ -309,7 +309,7 @@ export function createFarmStage({ canvas, host, labels, board, reduced = false }
   }
   function figure(color, look, photo) {
     const cm = new THREE.MeshStandardMaterial({ color, roughness: 0.42 });
-    if (photo) { const f = grp(P(GEO.body, cm), faceSprite(THREE, photo, color), accessory(look, cm)); f.scale.setScalar(0.92); return f; }
+    if (photo) { const f = buildCharacter(THREE, photo, color).fig; f.scale.setScalar(0.92); return f; }
     const f = grp(P(GEO.body, cm), P(GEO.head, skin, 0, 1.45, 0), P(GEO.hair, cm, 0, 1.45, 0), accessory(look, cm));
     f.children[2].rotation.x = -0.42;
     for (const s of [-1, 1]) f.add(P(GEO.ball, dark, s * 0.15, 1.5, 0.385, 0.052, 0.068, 0.04), P(GEO.ball, white, s * 0.15 + 0.02, 1.525, 0.42, 0.018), P(GEO.ball, cheek, s * 0.265, 1.385, 0.325, 0.06, 0.042, 0.02));
