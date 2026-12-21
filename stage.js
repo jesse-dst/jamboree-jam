@@ -1,6 +1,6 @@
 // 3D party board: pawns on score podiums, drag to look around, tap to pick winners.
 import * as THREE from './vendor/three.module.min.js';
-import { buildCharacter } from './avatar.js';
+import { buildCharacter, buildStandee } from './avatar.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -190,9 +190,9 @@ export function createStage({ canvas, host, onTap, reduced = false }) {
     return g;
   }
 
-  function buildFigure(color, look, photo, outfit) {
-    if (photo) {
-      const { fig, shirt } = buildCharacter(THREE, photo, color, outfit);
+  function buildFigure(color, look, photo, cut) {
+    if (cut || photo) {
+      const { fig, shirt } = cut ? (({ fig, base }) => ({ fig, shirt: base }))(buildStandee(THREE, cut, color)) : buildCharacter(THREE, photo, color);
       const acc = new THREE.Group(); fig.add(acc);
       const crown = buildCrown(); crown.position.y = 2.6; crown.visible = false; fig.add(crown);
       fig.userData = { colMat: shirt, acc, crown };
@@ -294,11 +294,11 @@ export function createStage({ canvas, host, onTap, reduced = false }) {
         pawns.set(d.id, p);
       }
       p.nameEl = d.nameEl; p.scoreEl = d.scoreEl;
-      if (p.color !== d.color || p.look !== d.look || p.photo !== d.photo || p.outfit !== d.outfit) {
+      if (p.color !== d.color || p.look !== d.look || p.photo !== d.photo || p.cut !== d.cut) {
         if (p.fig) { p.root.remove(p.fig); p.fig.userData.colMat.dispose(); }
-        p.fig = buildFigure(d.color, d.look, d.photo, d.outfit); p.root.add(p.fig);
+        p.fig = buildFigure(d.color, d.look, d.photo, d.cut); p.root.add(p.fig);
         p.podium.material.color.set(d.color).lerp(new THREE.Color(0xffffff), 0.42);
-        p.color = d.color; p.look = d.look; p.photo = d.photo; p.outfit = d.outfit; p.pulse = Math.max(p.pulse, 0.6);
+        p.color = d.color; p.look = d.look; p.photo = d.photo; p.cut = d.cut; p.pulse = Math.max(p.pulse, 0.6);
       }
     }
   }

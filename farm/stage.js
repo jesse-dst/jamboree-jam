@@ -1,6 +1,6 @@
 // Farm Party: the 3D cartoon farm board. Draws the map, spaces, places, pawns and stars.
 import * as THREE from '../vendor/three.module.min.js';
-import { buildCharacter } from '../avatar.js';
+import { buildCharacter, buildStandee } from '../avatar.js';
 import { MAPW, MAPH, LOCS } from './core.js';
 
 const TAU = Math.PI * 2, K = 0.1;
@@ -307,9 +307,9 @@ export function createFarmStage({ canvas, host, labels, board, reduced = false }
     else { const h = grp(P(GEO.cone, starMat, 0, 0.23, 0, 0.21, 0.46, 0.21), P(GEO.ball, '#ff4fa3', 0, 0.48, 0, 0.07)); h.position.set(0.05, 1.8, 0); h.rotation.z = -0.14; g.add(h); }
     return g;
   }
-  function figure(color, look, photo, outfit) {
+  function figure(color, look, photo, cut) {
     const cm = new THREE.MeshStandardMaterial({ color, roughness: 0.42 });
-    if (photo) { const f = buildCharacter(THREE, photo, color, outfit).fig; f.scale.setScalar(0.92); return f; }
+    if (cut || photo) { const f = (cut ? buildStandee(THREE, cut, color) : buildCharacter(THREE, photo, color)).fig; f.scale.setScalar(0.92); return f; }
     const f = grp(P(GEO.body, cm), P(GEO.head, skin, 0, 1.45, 0), P(GEO.hair, cm, 0, 1.45, 0), accessory(look, cm));
     f.children[2].rotation.x = -0.42;
     for (const s of [-1, 1]) f.add(P(GEO.ball, dark, s * 0.15, 1.5, 0.385, 0.052, 0.068, 0.04), P(GEO.ball, white, s * 0.15 + 0.02, 1.525, 0.42, 0.018), P(GEO.ball, cheek, s * 0.265, 1.385, 0.325, 0.06, 0.042, 0.02));
@@ -323,7 +323,7 @@ export function createFarmStage({ canvas, host, labels, board, reduced = false }
     for (const p of pawns.values()) { scene.remove(p.root); p.tag.remove(); tags.splice(tags.indexOf(p.t), 1); }
     pawns.clear(); active = null;
     for (const q of list) {
-      const root = new THREE.Group(), fig = figure(q.color, q.look, q.photo, q.outfit), rideH = new THREE.Group(), allyH = new THREE.Group();
+      const root = new THREE.Group(), fig = figure(q.color, q.look, q.photo, q.cut), rideH = new THREE.Group(), allyH = new THREE.Group();
       const ring = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false })); ring.position.y = 0.3; ring.visible = false;
       root.add(fig, rideH, allyH, ring); scene.add(root);
       const tag = document.createElement('div'); tag.className = 'ptag'; tag.textContent = q.name; tag.style.setProperty('--c', q.color); labels.append(tag);

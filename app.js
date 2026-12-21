@@ -58,8 +58,8 @@ const byId = id => S.players.find(p => p.id === id);
 const color = p => COLORS[p.look];
 const nameOf = p => p.name.trim() || 'Player';
 const face = (e, p) => { if (p.photo) { e.style.backgroundImage = `url(${p.photo})`; e.classList.add('ph'); } return e; };
-const ROSTER_KEY = 'jamboree.roster.v2';
-function saveRoster() { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(p => ({ name: p.name, look: p.look, photo: p.photo || null, outfit: p.outfit || null })))); } catch (_) { toast('Could not save the players on this device'); } }
+const ROSTER_KEY = 'jamboree.roster.v4';
+function saveRoster() { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(p => ({ name: p.name, look: p.look, photo: p.photo || null, cut: p.cut || null })))); } catch (_) { toast('Could not save the players on this device'); } }
 function loadRoster() { try { const a = JSON.parse(localStorage.getItem(ROSTER_KEY)); return Array.isArray(a) && a.length >= 5 && a.length <= 8 ? a : null; } catch (_) { return null; } }
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
@@ -275,7 +275,7 @@ function sync() {
   ensureLabels();
   const max = Math.max(5, ...S.players.map(p => p.score)), hs = {};
   S.players.forEach(p => { hs[p.id] = 0.45 + (1.15 * p.score) / max; });
-  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), look: p.look, photo: p.photo, outfit: p.outfit, nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
+  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), look: p.look, photo: p.photo, cut: p.cut, nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
   const manyB = S.matchup && S.matchup.bench.length > 2; app.style.setProperty('--bw', manyB ? 2.08 : 2.5); app.style.setProperty('--bf', manyB ? '.6rem' : '.7rem');
   stage.setLayout(buildLayout());
   stage.setScores(hs, S.phase === 'play' ? leaders() : []);
@@ -330,8 +330,8 @@ async function startFarm() {
   fair.last = fair.m = null; resetMiniDecks();
   app.dataset.phase = 'farm'; wakeLock(); sfx.pop(); updateChrome();
   try {
-    if (!farm) farm = (await import('./farm/ui.js?v=44')).createFarm(farmApi);
-    farm.start({ players: S.players.map(p => ({ id: p.id, name: p.name, color: color(p), look: p.look, photo: p.photo, outfit: p.outfit })), rounds: S.rounds });
+    if (!farm) farm = (await import('./farm/ui.js?v=45')).createFarm(farmApi);
+    farm.start({ players: S.players.map(p => ({ id: p.id, name: p.name, color: color(p), look: p.look, photo: p.photo, cut: p.cut })), rounds: S.rounds });
   } catch (err) {
     console.warn('Farm board unavailable:', err && err.message);
     S.phase = 'setup'; S.play = 'score'; sync(); toast('The farm board could not load here, so this is scoreboard only');
@@ -478,7 +478,7 @@ $('#faceFile').addEventListener('change', async e => {
 });
 $('#faceUse').addEventListener('click', () => {
   const p = FP.p; if (!p || !FP.img || !FP.picked) return;
-  p.photo = cropFace(FP.img, FP.cx, FP.cy, fpR());
+  p.photo = cropFace(FP.img, FP.cx, FP.cy, fpR()); p.cut = null;
   $('#dlgFace').close(); sfx.pop(); renderRosters(); sync(); stage.pulse(p.id);
 });
 
@@ -617,10 +617,10 @@ function flatStage() {
 }
 
 async function init() {
-  (loadRoster() || FAMILY).forEach(q => { const p = addPlayer(); p.name = String(q.name || p.name).slice(0, 10); if (q.look >= 0 && q.look < 8) p.look = q.look; if (typeof q.photo === 'string' && /^(data:image\/|family\/[a-z]+\.jpg$)/.test(q.photo)) p.photo = q.photo; if (q.outfit && typeof q.outfit === 'object') p.outfit = q.outfit; });
+  (loadRoster() || FAMILY).forEach(q => { const p = addPlayer(); p.name = String(q.name || p.name).slice(0, 10); if (q.look >= 0 && q.look < 8) p.look = q.look; if (typeof q.photo === 'string' && /^(data:image\/|family\/[a-z]+\.jpg$)/.test(q.photo)) p.photo = q.photo; if (q.cut && /^family\/[a-z]+-full\.webp$/.test(q.cut.src) && [q.cut.w, q.cut.h].every(Number.isFinite)) p.cut = q.cut; });
   try {
     if (new URLSearchParams(location.search).has('flat')) throw new Error('flat mode requested');
-    const mod = await import('./stage.js?v=30');
+    const mod = await import('./stage.js?v=31');
     stage = mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
   } catch (err) {
     console.warn('3D board unavailable, using the flat board:', err && err.message);
