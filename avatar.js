@@ -1,85 +1,24 @@
-// Player photo characters: crop a face from a (family) picture, and build a little person with that face.
+// Faces from a family picture: crop the player's icon and read their skin and hair colors for their 3D character.
 // Photos never leave the device: they are stored as data URLs in localStorage.
-
 const SIZE = 256;
 
 export function loadImage(src) {
   return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('Could not read that picture')); i.src = src; });
 }
 
-// Square crop around a circle (cx, cy, r in image pixels), lightly toned.
+// Square crop around a circle (cx, cy, r in image pixels), lightly toned. Returns { photo, tone: { skin, hair } }.
 export function cropFace(img, cx, cy, r) {
   const c = document.createElement('canvas'); c.width = c.height = SIZE;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#c9a58a'; ctx.fillRect(0, 0, SIZE, SIZE);
   ctx.filter = 'saturate(1.08) contrast(1.04)';
   ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2, 0, 0, SIZE, SIZE);
-  return c.toDataURL('image/jpeg', 0.88);
+  return { photo: c.toDataURL('image/jpeg', 0.88), tone: { skin: sample(ctx, 0.3, 0.55, 0.7, 0.72), hair: sample(ctx, 0.38, 0.1, 0.62, 0.2) } };
 }
 
-// Average colour of a box in a small copy of the face (fractions of the size).
-function sample(img, x0, y0, x1, y1) {
-  const n = 32, c = document.createElement('canvas'); c.width = c.height = n;
-  const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, n, n);
-  const d = ctx.getImageData(Math.round(x0 * n), Math.round(y0 * n), Math.round((x1 - x0) * n), Math.round((y1 - y0) * n)).data;
-  let r = 0, g = 0, b = 0; const k = d.length / 4;
-  for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
-  return `rgb(${Math.round(r / k)},${Math.round(g / k)},${Math.round(b / k)})`;
-}
-
-// The photo with soft edges, so it melts into the skin-coloured head.
-function faceTexture(THREE, img) {
-  const c = document.createElement('canvas'); c.width = c.height = SIZE;
-  const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, SIZE, SIZE);
-  const g = ctx.createRadialGradient(SIZE / 2, SIZE / 2, SIZE * 0.36, SIZE / 2, SIZE / 2, SIZE * 0.48);
-  g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = g; ctx.fillRect(0, 0, SIZE, SIZE);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
-}
-
-// A little person about as tall as the old pawn, facing +z. Returns { fig, shirt }.
-export function buildCharacter(THREE, photo, color) {
-  const mat = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65, ...o });
-  const skin = mat('#e8b896'), hair = mat('#4a3426', { roughness: 0.85 }), shirt = mat(color, { roughness: 0.55 });
-  const pants = mat('#34446a'), shoe = mat('#2b2233');
-  const fig = new THREE.Group();
-  const add = (geo, m, x, y, z, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = true; fig.add(o); return o; };
-  const limb = new THREE.CapsuleGeometry(0.1, 0.36, 4, 12), arm = new THREE.CapsuleGeometry(0.075, 0.36, 4, 12), ball = new THREE.SphereGeometry(1, 20, 14);
-  for (const s of [-1, 1]) {
-    add(ball, shoe, s * 0.12, 0.07, 0.05).scale.set(0.11, 0.08, 0.17);
-    add(limb, pants, s * 0.12, 0.34, 0);
-    add(arm, shirt, s * 0.34, 0.83, 0, s * 0.16);
-    add(ball, skin, s * 0.38, 0.56, 0).scale.setScalar(0.08);
-  }
-  add(new THREE.CapsuleGeometry(0.25, 0.32, 4, 16), shirt, 0, 0.84, 0).scale.z = 0.78;
-  add(new THREE.CylinderGeometry(0.08, 0.09, 0.14, 12), skin, 0, 1.12, 0);
-  // a big head so faces read on the TV
-  const R = 0.47, HY = 1.58;
-  add(new THREE.SphereGeometry(R, 32, 24), skin, 0, HY, 0);
-  // hair: the top and the back of the head (the front is the photo)
-  const FW = 2.1; // how far round the face wraps, radians
-  add(new THREE.SphereGeometry(R * 1.035, 32, 12, 0, Math.PI * 2, 0, 0.5), hair, 0, HY, 0);
-  add(new THREE.SphereGeometry(R * 1.03, 32, 20, Math.PI / 2 + FW / 2 - 0.2, Math.PI * 2 - FW + 0.4, 0, 1.75), hair, 0, HY, 0);
-  // face: the photo on the front of the head
-  const faceMat = mat('#ffffff', { transparent: true, roughness: 0.8 });
-  add(new THREE.SphereGeometry(R * 1.012, 32, 24, Math.PI / 2 - FW / 2, FW, 0.32, 2.2), faceMat, 0, HY, 0).castShadow = false;
-  const img = new Image();
-  img.onload = () => {
-    faceMat.map = faceTexture(THREE, img); faceMat.needsUpdate = true;
-    skin.color.setStyle(sample(img, 0.3, 0.55, 0.7, 0.72), THREE.SRGBColorSpace);
-    hair.color.setStyle(sample(img, 0.38, 0.1, 0.62, 0.2), THREE.SRGBColorSpace);
-  };
-  img.src = photo;
-  return { fig, shirt };
-}
-
-// A cut-out character from a drawing (family/*-full.webp) as a standee that always faces the camera. cut = { src, w, h } in board units.
-export function buildStandee(THREE, cut, color) {
-  const fig = new THREE.Group(), base = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.08, 28), base); disc.position.y = 0.04; disc.castShadow = true; fig.add(disc);
-  const tex = new THREE.TextureLoader().load(cut.src); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.5 }));
-  s.center.set(0.5, 0); s.position.y = 0.06; s.scale.set(cut.w, cut.h, 1); fig.add(s);
-  return { fig, base };
+// Average color of a box (fractions of the size) as #rrggbb.
+function sample(ctx, x0, y0, x1, y1) {
+  const d = ctx.getImageData(x0 * SIZE, y0 * SIZE, (x1 - x0) * SIZE, (y1 - y0) * SIZE).data, s = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k];
+  return '#' + s.map(v => Math.round((v * 4) / d.length).toString(16).padStart(2, '0')).join('');
 }

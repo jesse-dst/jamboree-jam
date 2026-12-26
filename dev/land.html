@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><title>Land check</title><script type="module">
+// ?v=whole | follow | hero, ?at=H (a place or space number), and by hand: ?x ?y ?z look-at, ?a turn, ?e raise, ?d distance, ?fov. ?props=1 adds the real buildings, ?hit=1 pulses the space, ?fog=1 adds the haze of the real stage, ?who=1 stands a grown-up-size marker on the space.
+import { view, P } from './view.js';
+import { T, mesh, capsule, group, mat, quality } from '../toon.js';
+import { buildBoard } from '../farm/core.js';
+import { height, world, PLACES } from '../farm/map.js';
+import { makeLand, STAND } from '../farm/land.js';
+const n = (k, d) => (P.has(k) ? +P.get(k) : d), V = P.get('v') || 'follow', board = buildBoard(), id = P.get('at') || 'H', spot = board.byKey[id] || board.nodes[+id], [px, pz] = world(spot.x, spot.y);
+const set = { whole: { x: 0, y: 0, z: 2, a: 0, e: 1.05, d: 205, fov: 32 }, follow: { x: px, y: 1.2, z: pz, a: 0, e: 0.65, d: 26, fov: 32 }, hero: { x: px, y: 2.4, z: pz, a: 0.5, e: 0.12, d: 15, fov: 38 } }[V];
+const v = view({ ground: false }), x = n('x', set.x), y = n('y', set.y) + (P.has('y') ? 0 : height(x, set.z)), z = n('z', set.z), a = n('a', set.a), e = n('e', set.e), d = n('d', set.d), t0 = performance.now(), land = makeLand({ board }), ms = performance.now() - t0; v.scene.add(land.group);
+v.cam.fov = n('fov', set.fov); v.cam.updateProjectionMatrix(); v.cam.position.set(x + Math.sin(a) * Math.cos(e) * d, y + Math.sin(e) * d, z + Math.cos(a) * Math.cos(e) * d); v.cam.lookAt(x, y, z); v.rig.aim(x, z, V === 'whole' ? 78 : Math.min(60, Math.max(14, d * 0.95)));
+if (P.has('who')) v.scene.add(Object.assign(mesh(capsule(0.5, 1.6), '#ff6fae', px, height(px, pz) + STAND + 1.3, pz)));
+if (P.has('props')) { const { makeProp } = await import('../props.js'); for (const p of PLACES) if (p.is === 'prop') { const [X, Z] = world(...p.at), o = makeProp(p.kind); o.group.position.set(X, height(X, Z), Z); o.group.rotation.y = p.ry || 0; v.scene.add(o.group); } for (const g of land.gates) { const o = makeProp('gate'); o.group.position.set(g.x, height(g.x, g.z), g.z); o.group.rotation.y = g.ry; v.scene.add(o.group); } }
+if (P.has('fog')) v.scene.fog = new T.Fog('#cfe9f5', 130, 420);
+if (P.has('hit')) land.pulse(spot.id);
+v.onFrame((dt, t) => land.update(t, dt));
+let tris = 0, calls = 0; const each = []; land.group.traverse(o => { if (o.isMesh && o.visible) { const t = ((o.geometry.index || o.geometry.attributes.position).count / 3) * (o.isInstancedMesh ? o.count : 1); calls++; tris += t; each.push(`${o.count || 1}x${Math.round(t / (o.count || 1))}`); } });
+// ?check=1: nothing over 1.5 tall may stand within 7 in front of a space or inside the room kept for a building, and nothing at all on a space.
+const bad = []; if (P.has('check')) { const M = new T.Matrix4(), box = new T.Box3(), at = board.nodes.map(q => world(q.x, q.y)); land.group.traverse(o => { if (!o.isInstancedMesh || o.count === board.nodes.length) return; o.geometry.computeBoundingBox(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); box.copy(o.geometry.boundingBox).applyMatrix4(M); const X = M.elements[12], Z = M.elements[14], wide = (box.max.x - box.min.x) / 2, tall = box.max.y - height(X, Z);
+  for (const [sx, sz] of at) { if (Math.hypot(sx - X, sz - Z) < 1.3) bad.push(['on a space', X, Z]); if (tall > 1.55 && Z > sz && Z < sz + 7 && Math.abs(X - sx) < 1 + wide * 0.6) bad.push(['hides a space', X, Z, tall]); }
+  for (const p of PLACES) { const [px2, pz2] = world(...p.at); if (tall > 0.8 && Math.hypot(px2 - X, pz2 - Z) < p.clear * 0.14) bad.push([p.kind, X, Z]); } } }); }
+window.info = { ...(P.has('check') && { bad: bad.map(b => b.map(v => (v.toFixed ? +v.toFixed(1) : v))) }), q: quality(), buildMs: Math.round(ms), landTris: Math.round(tris), landMeshes: calls, ...(P.has('list') && { each: each.join(' ') }) }; v.done();
+</script>

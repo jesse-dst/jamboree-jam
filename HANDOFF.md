@@ -1,45 +1,35 @@
-# Jamboree Jam — handoff to Claude Code on the Mac mini
+# Jamboree Jam
 
-## What this is
-Jamboree Jam is the family Mario Party companion app (5–8 players, Switch Mario Party caps at 4).
-It is a static web app (no server, no build step): `index.html` + ES modules + local three.js in `vendor/`.
+A 3D farm party board game and scoreboard for 5 to 8 players, played on a phone or computer cast to the TV. Static web app: `index.html`, plain JavaScript modules, three.js r180 in `vendor/`. No server, no build step.
 
-Each round it picks:
-- which 4 players play (fair rotation, the rest are shown as "sitting out")
-- the round type: Free-for-all, 1 vs 3 or 2 vs 2
-- the exact mini-game from the chosen title (Superstars, Jamboree, Super Mario Party), from real lists in `minigames.js`
-Players play it on the Switch, then tap the winner or winning team.
+Live: https://jesse-dst.github.io/jamboree-jam/ (GitHub Pages, `main` branch, root folder). Pushing to `main` publishes it. The version before the Dec 2026 3D rebuild is the git tag `before-3d-redo`.
 
-Two play styles: **Farm board game** (3D farm board, dice, coins, stars; a mini-game ends each round) and **Scoreboard only**.
-
-## History
-- Built in Perplexity (thread "Mario Party Jamboree Rotating Scoreboard", Nov 23 2026, project Jamboree Jam). The 3D rebuild there was never pushed live; `mariosb.pplx.app` still runs the old 2D scoreboard.
-- Dec 19 2026 (Claude chat): pulled the Perplexity source, then added:
-  - `minigames.js`: real mini-game lists per title and type (source: Super Mario Wiki), shuffled decks with no repeats until a list is used up
-  - the exact mini-game name in the farm mini-game screen (with a "Different mini-game" button) and as a tappable chip in scoreboard mode; changing the title re-picks
-  - fonts moved from Fontshare (Chillax/General Sans) to Google Fonts (Fredoka/DM Sans). Outside claude.ai you could switch back if you prefer.
-  - removed Perplexity's inline-edit script from `index.html`
-- Tested in headless Chrome: scoreboard mode, the farm board, and the farm mini-game screen all work with no errors.
+## Two ways to play
+- **Farm game:** roll around the family's farm for coins and barn stars; a mini-game on the Switch (or Flip 7) ends every round. One winner per mini-game; a coin flip settles ties.
+- **Scoreboard:** picks who plays each round and the mini-game, and keeps score.
 
 ## Files
 ```
-index.html  style.css  app.js  stage.js  minigames.js
-farm/core.js  farm/stage.js  farm/ui.js
-vendor/three.core.min.js  vendor/three.module.min.js   (three.js r180)
-deploy.sh   (Cloudflare Pages deploy)
+index.html style.css app.js      the page, its look, players, scoreboard, sound
+stage.js                         lobby and scoreboard in 3D
+farm/core.js                     rules only, no screen code (coins, stars, spaces, events)
+farm/ui.js                       the flow of a game: turns, cards, signs, mini-games, ending
+farm/stage.js                    the 3D board: camera, players, dice, stars, weather
+farm/map.js                      where every building, animal and ride stands
+farm/land.js                     ground, roads, spaces, crops, trees, sky
+cast.js                          the family, relatives and guests; one data entry each in LOOKS
+props.js critters.js rides.js    buildings and signs, animals, vehicles
+toon.js                          shared 3D kit: materials, shapes, light, quality levels
+family.js minigames.js avatar.js default players, mini-game names, photo cropping
+dev/                             test pages and tools; dev/PLAN.md is the art direction and contracts
 ```
 
-## Task for Claude Code
-1. Put this folder at `~/Projects/jamboree-jam`, then `git init` and commit. If the user wants it on GitHub, create a private repo `jesse-dst/jamboree-jam` and push.
-2. Give it a working public link **the same way Monster Potion was hosted**. First check how Monster Potion is deployed (look in `~/Projects` and the jesse-dst repos for its deploy setup) and copy that method.
-   - If Monster Potion uses Cloudflare Pages: run `./deploy.sh`. It creates/deploys the Pages project `jamboree-jam` and should print `https://jamboree-jam.pages.dev`.
-   - If it uses something else (GitHub Pages, Railway static), use that instead.
-3. Open the link on a phone in landscape and cast it to the 55" TV. Check: setup screen, start the Farm board game, roll once, and open a mini-game (it shows after every player has had a turn). Then switch to Scoreboard only and confirm the mini-game chip.
-4. Tell Joey the final link. Ask before making it public anywhere other than an unlisted link.
+## Checking it
+- `node --test dev/rules.test.mjs` plays 300 random games on the rules.
+- `node dev/play.mjs --fast` plays a whole game in Chrome and fails on any error. Add `--size 844x390 --phone` for a phone, `--rounds 2` to stop early, `--url <address>` for the live site.
+- `node dev/shot.mjs "?q=high" out.png --click "#btnStart" --wait 8000` takes a picture. `?q=low|mid|high` forces a quality level.
+- Bump every `?v=` number in `index.html` and `app.js` together when publishing.
 
-## Local test
-`python3 -m http.server 8080` in this folder, then open http://localhost:8080. It must be served over http; ES modules don't load from file://.
-
-## Ideas not done yet
-- Family-made builder (houses, barns, pens, routes, vehicles), from the original farm board request
-- Weighting mini-game picks toward games the family likes, or hiding ones they skip
+## Good to know
+- Players and photos are saved only on each device. Photos never leave it, and change only the round picture.
+- The looks of Ryder, Con Con, Rooster, Hehe, Uncle Flip and Kale are guesses. Change them in `LOOKS` in `cast.js`.

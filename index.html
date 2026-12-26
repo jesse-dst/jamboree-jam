@@ -3,21 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f1147">
+<meta name="theme-color" content="#a82c22">
 <title>Jamboree Jam: Farm Party Board</title>
-<meta name="claude:search" content="A 3D farm party board game and scoreboard for 5 to 8 players who take turns playing Mario Party on a Switch. Each round it picks which four people play, the round type (free-for-all, 1 vs 3 or 2 vs 2) and the exact mini-game from Superstars, Jamboree or Super Mario Party, then you tap the winners. Cartoon 3D farm with dice, stars and coins, built for casting a phone to a TV.">
-<meta name="description" content="A 3D farm board game and party scoreboard for 5 to 8 players, with dice, stars and Mario Party mini-game rounds.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ff4fa3'/%3E%3Cpath d='M16 6.5l2.8 6 6.5.8-4.8 4.5 1.3 6.5L16 21l-5.8 3.3 1.3-6.5-4.8-4.5 6.5-.8z' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="claude:search" content="A sunny 3D farm party board game and scoreboard for 5 to 8 players who take turns playing Mario Party on a Switch. Roll wooden dice around the family farm, collect gold barn stars and coins, and play a mini-game after every round. It picks which four people play and the exact mini-game from Superstars, Jamboree or Super Mario Party, then you tap the winner. Built for casting a phone to a TV.">
+<meta name="description" content="Roll around a sunny 3D farm, collect barn stars and coins, and play a party mini-game every round. For 5 to 8 players on one phone or TV.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='%23c2362b'/%3E%3Cpath d='M8.5 1v30M16 1v30M23.5 1v30' stroke='%237d1b13' stroke-opacity='.55' stroke-width='1'/%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='none' stroke='%23fff6df' stroke-width='1.6'/%3E%3Cpath d='M16,5L18.9,12.8L27.2,13.2L20.7,18.3L22.9,26.3L16,21.7L9.1,26.3L11.3,18.3L4.8,13.2L13.1,12.8z' fill='%237a4406' stroke='%237a4406' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M16 16.8L16,5L13.1,12.8z' fill='%23ffe68a' stroke='%23ffe68a' stroke-width='.2'/%3E%3Cpath d='M16 16.8L16,5L18.9,12.8z' fill='%23d98d12' stroke='%23d98d12' stroke-width='.2'/%3E%3Cpath d='M16 16.8L27.2,13.2L18.9,12.8z' fill='%23ffcf48' stroke='%23ffcf48' stroke-width='.2'/%3E%3Cpath d='M16 16.8L27.2,13.2L20.7,18.3z' fill='%23b56d08' stroke='%23b56d08' stroke-width='.2'/%3E%3Cpath d='M16 16.8L22.9,26.3L20.7,18.3z' fill='%23b56d08' stroke='%23b56d08' stroke-width='.2'/%3E%3Cpath d='M16 16.8L22.9,26.3L16,21.7z' fill='%23d98d12' stroke='%23d98d12' stroke-width='.2'/%3E%3Cpath d='M16 16.8L9.1,26.3L16,21.7z' fill='%23b56d08' stroke='%23b56d08' stroke-width='.2'/%3E%3Cpath d='M16 16.8L9.1,26.3L11.3,18.3z' fill='%23ffe68a' stroke='%23ffe68a' stroke-width='.2'/%3E%3Cpath d='M16 16.8L4.8,13.2L11.3,18.3z' fill='%23f3b127' stroke='%23f3b127' stroke-width='.2'/%3E%3Cpath d='M16 16.8L4.8,13.2L13.1,12.8z' fill='%23ffe68a' stroke='%23ffe68a' stroke-width='.2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=50">
+<!-- fetch every script at once instead of one after the other; the addresses must match the imports exactly -->
+<link rel="modulepreload" href="app.js?v=50">
+<link rel="modulepreload" href="toon.js">
+<link rel="modulepreload" href="cast.js">
+<link rel="modulepreload" href="minigames.js">
+<link rel="modulepreload" href="avatar.js">
+<link rel="modulepreload" href="family.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="stage.js?v=50">
+<link rel="modulepreload" href="props.js">
+<link rel="modulepreload" href="critters.js">
+<link rel="modulepreload" href="farm/ui.js?v=50">
+<link rel="modulepreload" href="farm/core.js">
+<link rel="modulepreload" href="farm/stage.js">
+<link rel="modulepreload" href="farm/map.js">
+<link rel="modulepreload" href="farm/land.js">
+<link rel="modulepreload" href="rides.js">
 </head>
 <body>
 <div class="app" id="app" data-phase="setup">
 
   <header class="top">
     <div class="brand">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ff4fa3"/><path d="M16 6.5l2.8 6 6.5.8-4.8 4.5 1.3 6.5L16 21l-5.8 3.3 1.3-6.5-4.8-4.5 6.5-.8z" fill="#fff"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#c2362b"/><path d="M8.5 1v30M16 1v30M23.5 1v30" stroke="#7d1b13" stroke-opacity=".55" stroke-width="1"/><rect x="2" y="2" width="28" height="28" rx="6" fill="none" stroke="#fff6df" stroke-width="1.6"/><path d="M16,5L18.9,12.8L27.2,13.2L20.7,18.3L22.9,26.3L16,21.7L9.1,26.3L11.3,18.3L4.8,13.2L13.1,12.8z" fill="#7a4406" stroke="#7a4406" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 16.8L16,5L13.1,12.8z" fill="#ffe68a" stroke="#ffe68a" stroke-width=".2"/><path d="M16 16.8L16,5L18.9,12.8z" fill="#d98d12" stroke="#d98d12" stroke-width=".2"/><path d="M16 16.8L27.2,13.2L18.9,12.8z" fill="#ffcf48" stroke="#ffcf48" stroke-width=".2"/><path d="M16 16.8L27.2,13.2L20.7,18.3z" fill="#b56d08" stroke="#b56d08" stroke-width=".2"/><path d="M16 16.8L22.9,26.3L20.7,18.3z" fill="#b56d08" stroke="#b56d08" stroke-width=".2"/><path d="M16 16.8L22.9,26.3L16,21.7z" fill="#d98d12" stroke="#d98d12" stroke-width=".2"/><path d="M16 16.8L9.1,26.3L16,21.7z" fill="#b56d08" stroke="#b56d08" stroke-width=".2"/><path d="M16 16.8L9.1,26.3L11.3,18.3z" fill="#ffe68a" stroke="#ffe68a" stroke-width=".2"/><path d="M16 16.8L4.8,13.2L11.3,18.3z" fill="#f3b127" stroke="#f3b127" stroke-width=".2"/><path d="M16 16.8L4.8,13.2L13.1,12.8z" fill="#ffe68a" stroke="#ffe68a" stroke-width=".2"/></svg>
       <span>Jamboree <b>Jam</b></span>
     </div>
     <div class="status" aria-live="polite">
@@ -36,30 +55,32 @@
 
   <main class="mid">
     <section class="setup" id="setupPanel" aria-label="Game setup">
-      <div class="pgrid" id="setupRoster"></div>
-      <div class="srow">
-        <div class="seg lab" id="setupPlay" role="group" aria-label="What to play" data-lab="Play">
-          <button type="button" data-play="farm">Farm board game</button>
-          <button type="button" data-play="score">Scoreboard only</button>
+      <div class="poster">
+        <div class="pgrid" id="setupRoster"></div>
+        <div class="srow">
+          <div class="seg" id="setupPlay" role="group" aria-label="What to play">
+            <button type="button" data-play="farm">Farm game</button>
+            <button type="button" data-play="score">Scoreboard</button>
+          </div>
         </div>
-      </div>
-      <div class="srow">
-        <div class="seg lab" id="setupGames" role="group" aria-label="Which game" data-lab="Game">
-          <button type="button" data-game="superstars">Superstars</button>
-          <button type="button" data-game="jamboree">Jamboree</button>
-          <button type="button" data-game="smp">Mario Party</button>
-          <button type="button" class="dice" id="gameDice" data-i="dice" aria-label="Pick a game for us" title="Pick a game for us"></button>
+        <div class="srow" id="rowRounds">
+          <div class="seg lab" id="setupRounds" role="group" aria-label="How many rounds" data-lab="Rounds">
+            <button type="button" data-rounds="10">10</button>
+            <button type="button" data-rounds="15">15</button>
+            <button type="button" data-rounds="20">20</button>
+            <button type="button" data-rounds="25">25</button>
+          </div>
         </div>
-      </div>
-      <div class="srow" id="rowRounds">
-        <div class="seg lab" id="setupRounds" role="group" aria-label="How many rounds" data-lab="Rounds">
-          <button type="button" data-rounds="10">10</button>
-          <button type="button" data-rounds="15">15</button>
-          <button type="button" data-rounds="20">20</button>
-          <button type="button" data-rounds="25">25</button>
+        <div class="srow wide">
+          <div class="seg lab" id="setupGames" role="group" aria-label="Which game" data-lab="Mini-games">
+            <button type="button" data-game="superstars">Superstars</button>
+            <button type="button" data-game="jamboree">Jamboree</button>
+            <button type="button" data-game="smp">Mario Party</button>
+            <button type="button" class="dice" id="gameDice" data-i="dice" aria-label="Pick a game for us" title="Pick a game for us"></button>
+          </div>
         </div>
+        <p class="mhelp" id="modeHelp"></p>
       </div>
-      <p class="mhelp" id="modeHelp"></p>
     </section>
 
     <section class="stage" id="stage" aria-label="Game board">
@@ -67,7 +88,7 @@
       <div class="labels" id="labels"><div id="tags"></div></div>
       <div class="flat" id="flat"></div>
       <div class="coin2d" id="coin2d" hidden><div class="c2" id="c2"><div class="c2f h"><span>&#9733;</span><small>HEADS</small></div><div class="c2f t"><span>&#9670;</span><small>TAILS</small></div></div></div>
-      <button class="btn primary startbtn" id="btnStart" data-i="play">Start the party</button>
+      <button class="btn primary startbtn" id="btnStart" data-i="play">Start the game</button>
       <div class="coinmsg" id="coinMsg" aria-live="polite"></div>
       <div class="banner" id="banner" aria-hidden="true"></div>
       <div class="toast" id="toast" role="status"></div>
@@ -80,24 +101,30 @@
         <div class="flabels" id="fLabels"></div>
         <div class="farrows" id="fArrows"></div>
         <div class="ftoasts" id="fToasts" role="status"></div>
-        <div class="fbanner" id="fBanner" aria-hidden="true"></div>
+        <div class="fbanner" id="fBanner" role="status"></div>
         <div class="fbtns">
-          <button type="button" class="btn sm" id="fKeyBtn" aria-expanded="false">Key</button>
           <button type="button" class="btn sm" id="fView">Whole farm</button>
+          <button type="button" class="btn sm" id="fKeyBtn" aria-expanded="false">Key</button>
         </div>
         <div class="fkey" id="fKey" hidden>
+          <ul class="how">
+            <li><i class="hi star"></i>Most stars wins. A star costs 20 coins.</li>
+            <li><i class="hi en"><i></i></i>A full energy bar rolls bigger numbers.</li>
+            <li><i class="hi ic snack"></i>Snacks fill your energy.</li>
+          </ul>
           <span><i class="ln" style="--c:#4fb4ff"></i>Walk</span>
-          <span><i class="ln" style="--c:#ffd23f"></i>Needs a cart, mule or Can-Am</span>
-          <span><i class="ln" style="--c:#35c964"></i>Needs a tractor</span>
-          <span><i class="ln" style="--c:#ff8a3d"></i>Needs the feed truck</span>
-          <span><i class="sp" style="--c:#2f6bff"></i>Coins</span>
-          <span><i class="sp" style="--c:#ff3d5a"></i>Lose coins</span>
-          <span><i class="sp" style="--c:#19b765"></i>Surprise</span>
-          <span><i class="sp" style="--c:#3a2358"></i>Back to Home</span>
-          <span><i class="sp" style="--c:#ffc93c"></i>A place to stop</span>
+          <span><i class="ln" style="--c:#ffd23f"></i>Cart, mule or Can-Am</span>
+          <span><i class="ln" style="--c:#35c964"></i>Tractor</span>
+          <span><i class="ln" style="--c:#ff8a3d"></i>Feed truck</span>
+          <span><i class="sp" style="--c:#2473ff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#ffc52e"/><path d="M12 18V8M12 10l-3-2M12 10l3-2M12 13.5l-3.5-2M12 13.5l3.5-2" fill="none" stroke="#8a4b00" stroke-width="2.2" stroke-linecap="round"/></svg></i>Get coins</span>
+          <span><i class="sp" style="--c:#f5354a"><svg viewBox="0 0 24 24"><path d="M6.5 12h11" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg></i>Lose coins</span>
+          <span><i class="sp" style="--c:#27bd5b"><svg viewBox="0 0 24 24"><path d="M12 5.5v7.5M12 18v.2" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/></svg></i>Surprise</span>
+          <span><i class="sp" style="--c:#5a2f96"><svg viewBox="0 0 24 24"><path d="M12.5 11L9 17h3l-1 5 5-7h-3l1-4z" fill="#ffc52e"/><path d="M7 12.5a3.5 3.5 0 0 1 .5-6.9 4.6 4.6 0 0 1 8.8.8 3 3 0 0 1 .7 6.1z" fill="#efeafc"/></svg></i>Back to Home</span>
+          <span><i class="sp" style="--c:#ffc52e"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="#ffe9bf"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke="#a35f2c" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#fff4dc" stroke="#d98e12" stroke-width="1.5"/></svg></i>A place to stop</span>
         </div>
         <div class="fturn" id="fTurn" hidden></div>
         <div class="fover" id="fOver" hidden></div>
+        <div class="fload" id="fLoad" hidden><b>Getting the farm ready</b><i></i></div>
       </div>
     </section>
   </main>
@@ -159,6 +186,6 @@
   </div>
 </dialog>
 
-<script type="module" src="app.js?v=45"></script>
+<script type="module" src="app.js?v=50"></script>
 </body>
 </html>

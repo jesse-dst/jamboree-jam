@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Props</title><link rel="icon" href="data:,"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap" rel="stylesheet"><style>body{background:#7cc242}</style><script type="module">
+// ?kind=barn shows one prop, ?kind=barn,home puts several side by side (gap= between them). ?kind=sign&text=Hay Barn paints a sign. ?man=1 stands a 2.6 tall marker in front at that x. ?up=1 lifts it.
+import { view, P } from './view.js';
+import { mesh, capsule, at } from '../toon.js';
+import { makeProp, makeSign } from '../props.js';
+const v = view({ d: 14, y: 2 }), list = (P.get('kind') || 'home').split(','), gap = +(P.get('gap') || 10), info = {};
+list.forEach((k, i) => {
+  const t0 = performance.now(), o = k === 'sign' ? makeSign((P.get('text') || 'Hay Barn').split(',')[i] || 'Con Con\'s') : makeProp(k), ms = Math.round(performance.now() - t0); let tris = 0, calls = 0;
+  o.group.traverse(m => { if (m.isMesh) { calls++; tris += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3 * (m.count ?? 1); } });
+  at(o.group, (i - (list.length - 1) / 2) * gap, +(P.get('up') || 0), 0, +(P.get('ry') || 0)); v.scene.add(o.group); if (o.update) v.onFrame((_, t) => o.update(t)); info[k] = `${Math.round(tris)} tris ${calls} calls ${ms} ms`;
+});
+if (P.has('man')) v.scene.add(at(mesh(capsule(.45, 1.7), '#f0394d'), +P.get('man'), 1.3, 3.2));
+await document.fonts.ready; window.info = info; v.done();
+</script>

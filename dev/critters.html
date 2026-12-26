@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Critter check</title><script type="module">
+// ?k=shadow,cowRed picks who, ?p=walk the move, ?gap=2.4 the spacing, ?face=0.4 turns them, ?wire=1 shows the mesh. ?run=1 keeps moving.
+import { view, P, num } from './view.js';
+import { makeCritter } from '../critters.js';
+let sd = num('seed', 7); Math.random = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); // same picture every time
+const ks = (P.get('k') || 'shadow').split(','), gap = num('gap', 2.4), v = view({ d: 6 + ks.length * gap, y: 0.9 }), t0 = performance.now(), ms = [];
+ks.forEach((k, i) => { const t = performance.now(), c = makeCritter(k); ms.push(Math.round(performance.now() - t)); c.play(P.get('p') || 'idle'); c.group.position.set((i - (ks.length - 1) / 2) * gap, num('up', 0), 0); c.group.rotation.y = num('face', 0); v.scene.add(c.group); v.onFrame(dt => c.update(dt)); if (P.has('wire')) c.group.traverse(o => { if (o.isSkinnedMesh) { o.material = o.material.clone(); o.material.wireframe = true; } }); });
+const tris = ks.map((_, i) => { let n = 0, d = 0; v.scene.children[v.scene.children.length - ks.length + i].traverse(o => { if (o.isMesh) { d++; n += (o.geometry.index || o.geometry.attributes.position).count / 3; } }); const line = [ks[i], Math.round(n), d, ms[i]].join(' '); if (d > 5 || n > (/hen|chick|bird|butterfly/.test(ks[i]) ? 2000 : 7000) * (P.get('q') === 'low' ? 0.5 : 1)) console.error('over budget:', line); return line; });
+window.info = { each: tris, buildMs: Math.round(performance.now() - t0) }; v.done();
+</script>

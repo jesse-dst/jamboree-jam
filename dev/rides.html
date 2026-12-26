@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Ride check</title><script type="module">
+// ?k=tractor,truck picks which, ?v=4 the speed, ?gap=5 the spacing, ?face=0.4 turns them, ?who=dad puts that person on the seat (?cast=cast-a to use another people file). ?run=1 keeps moving.
+import { view, P, num } from './view.js';
+import { T } from '../toon.js';
+import { makeRide } from '../rides.js';
+let sd = num('seed', 7); Math.random = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); // same picture every time
+const ks = (P.get('k') || 'tractor').split(','), gap = num('gap', 5), v = view({ d: 9 + ks.length * gap, y: 1.6 }), each = [], cast = P.has('who') && await import(`../${P.get('cast') || 'cast'}.js`);
+ks.forEach((k, i) => {
+  const t = performance.now(), c = makeRide(k), ms = Math.round(performance.now() - t); let n = 0, d = 0; c.group.traverse(o => { if (o.isMesh) { d++; n += (o.geometry.index || o.geometry.attributes.position).count / 3; } }); each.push([k, Math.round(n), d, ms].join(' ')); if (d > 8 || n > (P.get('q') === 'low' ? 7000 : 14000)) console.error('over budget:', each.at(-1));
+  c.group.position.x = (i - (ks.length - 1) / 2) * gap; c.group.rotation.y = num('face', 0); v.scene.add(c.group); v.onFrame(dt => c.update(dt, num('v', 0)));
+  if (cast) { const p = cast.makePerson(cast.LOOKS[P.get('who')], {}); p.play('sit'); p.group.position.set(c.seat.x, c.seat.y - p.hip, c.seat.z); c.group.add(p.group); v.onFrame(dt => p.update(dt)); each.push('hip ' + p.hip); }
+});
+window.info = { each }; v.done();
+</script>

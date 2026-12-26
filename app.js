@@ -1,6 +1,7 @@
 import { pickMiniName, resetMiniDecks } from './minigames.js';
 import { loadImage, cropFace } from './avatar.js';
 import { FAMILY } from './family.js';
+import { LOOKS, guestLook, portrait } from './cast.js';
 // Jamboree Jam: party scoreboard logic. Game state lives in memory; the roster (names, looks, photos) is saved on this device.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -10,10 +11,10 @@ const rnd = n => Math.floor(Math.random() * n);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const COLORS = ['#ff4fa3', '#ffb703', '#9b5cff', '#ff7a3d', '#2fd08a', '#2bb5ff', '#ff5266', '#e07bf0'];
-const LOOKS = ['bow', 'star', 'cat ears', 'flower', 'heart', 'buns', 'antenna', 'party hat'];
+const COLOR_NAMES = ['pink', 'gold', 'purple', 'orange', 'green', 'blue', 'red', 'lilac'];
 const DARK_TEXT = [false, true, false, false, true, false, false, false];
 const MODES = {
-  ffa: { name: 'Random 4', help: 'Four players each round, picked fairly so everyone plays the same amount.' },
+  ffa: { name: 'Random 4', help: 'Four players each round. Everyone plays the same amount.' },
   '1v3': { name: '1 vs 3', help: 'Everyone takes one turn as the solo star before anyone goes twice.' },
   '2v2': { name: '2 vs 2', help: 'Teams get mixed up so every pair of players ends up facing off.' },
   mix: { name: 'Mix', help: 'A surprise round type every round: Random 4, 1 vs 3 or 2 vs 2.' },
@@ -51,16 +52,31 @@ function setMatch(m) { S.matchup = m; S.mini = pickMiniName(S.game, m.type); }
 function rerollMini() { if (!S.matchup || S.busy || S.winners.length) return; S.mini = pickMiniName(S.game, S.matchup.type); sfx.pop(); updateChrome(); banner(S.mini, MODES[S.matchup.type].name); }
 const newHist = () => ({ played: {}, last: {}, soloDone: [], opp: {}, mate: {}, mix: [], rounds: 0 });
 const S = { phase: 'setup', play: 'farm', rounds: 10, players: [], game: 'jamboree', mode: 'ffa', round: 1, matchup: null, winners: [], hist: newHist(), nextId: 1, undo: [], busy: false, sound: true, coin: null };
-let stage = null, FLAT = false, farm = null;
+let stage = flatStage(), FLAT = false, farm = null; // the 3D stage takes over when it is built; until then taps on the player list just work
 const labels = new Map(); // id -> { nm, sc, last }
 
 const byId = id => S.players.find(p => p.id === id);
 const color = p => COLORS[p.look];
 const nameOf = p => p.name.trim() || 'Player';
-const face = (e, p) => { if (p.photo) { e.style.backgroundImage = `url(${p.photo})`; e.classList.add('ph'); } return e; };
-const ROSTER_KEY = 'jamboree.roster.v4';
-function saveRoster() { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(p => ({ name: p.name, look: p.look, photo: p.photo || null, cut: p.cut || null })))); } catch (_) { toast('Could not save the players on this device'); } }
-function loadRoster() { try { const a = JSON.parse(localStorage.getItem(ROSTER_KEY)); return Array.isArray(a) && a.length >= 5 && a.length <= 8 ? a : null; } catch (_) { return null; } }
+// A player is a family member (who), always as themselves, or a guest whose looks follow their color, with skin and hair taken from their photo if they have one.
+const person = p => LOOKS[p.who] || guestLook(p.look, p.tone || undefined);
+const icons = new Map(); let drawn = false; // the player list shows first, plain colors; drawIcons() adds the pictures
+function icon(p) { // round picture: their own photo, or a portrait of their 3D character
+  if (p.photo) return p.photo; const k = (p.who || 'guest') + p.look;
+  if (!icons.has(k) && drawn) { let u = null; try { u = portrait(person(p), 192, shadeOf(color(p))); } catch (_) { /* no 3D here: the colored dot stays */ } icons.set(k, u); }
+  return icons.get(k);
+}
+const shadeOf = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.55 + 255 * 0.45).toString(16).padStart(2, '0')).join('');
+const face = (e, p) => { const u = icon(p); if (u) { e.style.backgroundImage = `url(${u})`; e.classList.add('ph'); } return e; };
+async function drawIcons() { // one at a time, so the page never freezes for long
+  drawn = true; for (const p of S.players) { await sleep(0); const b = $$('#setupRoster .look')[S.players.indexOf(p)]; if (b) face(b, p); else icon(p); }
+}
+const ROSTER_KEY = 'jamboree.roster.v5', OLD_KEY = 'jamboree.roster.v4';
+function saveRoster() { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(p => ({ name: p.name, look: p.look, who: p.who, photo: p.photo, tone: p.tone })))); } catch (_) { toast('Could not save the players on this device'); } }
+function loadRoster() { // the last version kept the family as picture cut-outs; turn those into their 3D characters
+  const read = k => { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) && a.length >= 5 && a.length <= 8 && a.every(q => q && typeof q === 'object') ? a : null; } catch (_) { return null; } };
+  return read(ROSTER_KEY) || read(OLD_KEY)?.map(q => { const m = /family\/([a-z]+)/.exec(q.cut?.src || q.photo || ''); return m ? { ...q, who: m[1], photo: null } : q; });
+}
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 const pairKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -68,10 +84,14 @@ const ranked = () => S.players.slice().sort((a, b) => b.score - a.score);
 function leaders() { const m = Math.max(0, ...S.players.map(p => p.score)); return m > 0 ? S.players.filter(p => p.score === m).map(p => p.id) : []; }
 
 function freshName() { let n = S.players.length + 1; while (S.players.some(p => p.name === `Player ${n}`)) n++; return `Player ${n}`; }
-function addPlayer() {
-  const used = new Set(S.players.map(p => p.look)); let look = 0; while (used.has(look)) look++;
-  const p = { id: S.nextId++, name: freshName(), look, score: 0 };
+const playing = who => S.players.some(p => p.who === who);
+function addPlayer(f) { // f: someone from the family who is back; without it, a guest
+  const used = new Set(S.players.map(p => p.look)); let look = f && !used.has(f.look) ? f.look : 0; while (used.has(look)) look++;
+  const p = { id: S.nextId++, name: f?.name ?? freshName(), look, who: f?.who ?? null, photo: null, tone: null, score: 0 };
   S.players.push(p); return p;
+}
+function adopt(p) { // a guest with a family name is that person, unless they are playing already
+  const f = !p.who && FAMILY.find(q => q.name.toLowerCase() === p.name.toLowerCase() && !playing(q.who)); if (f) p.who = f.who; return !!f;
 }
 
 /* ---------- sound ---------- */
@@ -159,23 +179,23 @@ function undo() {
 }
 
 /* ---------- board layout ---------- */
+const tall = matchMedia('(orientation:portrait)'); tall.addEventListener('change', () => sync());
 function buildLayout() {
   const slots = {}, pads = [], anchors = [], tags = $('#tags');
   tags.textContent = '';
   const tag = (txt, cls, x, z) => { const t = el('div', 'tag ' + cls, txt); tags.append(t); anchors.push({ el: t, x, y: 0, z: z + 0.92 }); return t; };
   if (S.phase === 'setup' || !S.matchup) {
-    const ids = S.players.map(p => p.id), n = ids.length, f = Math.ceil(n / 2), b = n - f, SP = 2.5, sh = b === f ? SP / 4 : 0;
+    const ids = S.players.map(p => p.id), n = ids.length, f = Math.ceil(n / 2), b = n - f, SP = 2.05, sh = b === f ? SP / 4 : 0;
     ids.forEach((id, i) => {
       slots[id] = i < f ? { x: (i - (f - 1) / 2) * SP - sh, z: 2.2, s: 1, role: 'lobby', top: false }
         : { x: (i - f - (b - 1) / 2) * SP + sh, z: -0.5, s: 1, role: 'lobby', top: true, lift: 1.15 };
     });
-    return { slots, pads, anchors, el: 0.3, padT: 2.1, padB: 4.2, padX: 1.3, crown: false };
+    return { slots, pads, anchors, el: 0.3, padX: 1.3, crown: false };
   }
-  const m = S.matchup, Z = 2, won = side => S.winners.length && sameSet(S.winners, side);
+  const m = S.matchup, Z = tall.matches ? 0 : 2, won = side => S.winners.length && sameSet(S.winners, side);
   if (m.type === 'ffa') {
-    [-3.9, -1.3, 1.3, 3.9].forEach((x, i) => { slots[m.a[i]] = { x, z: Z, s: 1, role: 'ffa' }; });
-    pads.push({ x0: -5.25, x1: 5.25, z: Z, color: '#ffffff', o: 0.3 });
-    tag('Free-for-all', '', 0, Z);
+    const sp = tall.matches ? 2.2 : 2.7; m.a.forEach((id, i) => { slots[id] = { x: (i - 1.5) * sp, z: Z, s: 1, role: 'ffa' }; }); // room for a whole name under everybody
+    pads.push({ x0: -1.5 * sp - 1.2, x1: 1.5 * sp + 1.2, z: Z, color: '#ffffff', o: 0.3 });
   } else {
     const xa = m.type === '2v2' ? [-4.9, -2.3] : [-4.9], xb = m.type === '2v2' ? [2.3, 4.9] : [-0.3, 2.3, 4.9];
     m.a.forEach((id, i) => { slots[id] = { x: xa[i], z: Z, s: 1, role: 'a' }; });
@@ -187,14 +207,19 @@ function buildLayout() {
     const vs = el('div', 'vs', 'VS'); tags.append(vs);
     anchors.push({ el: vs, x: (xa[xa.length - 1] + xb[0]) / 2, y: 1.5, z: Z, center: true });
   }
+  if (tall.matches) { // upright phone: whoever sits out stands in a second row in front, so everybody can be bigger
+    const n = m.bench.length, z = 8.2; m.bench.forEach((id, i) => { slots[id] = { x: (i - (n - 1) / 2) * 1.9, z, s: 0.68, role: 'bench' }; });
+    if (n) { pads.push({ x0: -n * 0.95, x1: n * 0.95, z, d: 1.9, color: '#3a2470', o: 0.45 }); tag('Sitting out', 'bench', 0, z - 0.3); }
+    return { slots, pads, anchors, el: 0.56, padX: 0.6, crown: true };
+  }
   const sides = { '-1': [], 1: [] };
-  m.bench.forEach((id, i) => { const side = i % 2 ? 1 : -1, k = Math.floor(i / 2), x = side * (7.45 + (m.bench.length > 2 ? 2.15 : 1.75) * k); slots[id] = { x, z: 1.5, s: 0.68, role: 'bench' }; sides[side].push(x); });
+  m.bench.forEach((id, i) => { const side = i % 2 ? 1 : -1, k = Math.floor(i / 2), x = side * (6.3 + (m.bench.length > 2 ? 2.15 : 1.75) * k); slots[id] = { x, z: 1.5, s: 0.68, role: 'bench' }; sides[side].push(x); });
   for (const s of [-1, 1]) if (sides[s].length) {
     const lo = Math.min(...sides[s]), hi = Math.max(...sides[s]);
     pads.push({ x0: lo - 0.95, x1: hi + 0.95, z: 1.5, d: 1.9, color: '#3a2470', o: 0.45 });
     tag('Sitting out', 'bench', (lo + hi) / 2, 1.5 - 0.3);
   }
-  return { slots, pads, anchors, el: 0.2, padT: 2.4, padB: 4, padX: 1.2, crown: true };
+  return { slots, pads, anchors, el: 0.2, padX: 1.2, crown: true };
 }
 
 function ensureLabels() {
@@ -203,7 +228,7 @@ function ensureLabels() {
   for (const p of S.players) if (!labels.has(p.id)) {
     const nm = el('button', 'nm'); nm.type = 'button'; nm.append(el('i'), el('span'));
     nm.addEventListener('click', () => tap(p.id));
-    const sc = el('div', 'sc');
+    const sc = el('div', 'sc'); nm.style.transform = sc.style.transform = 'translate(-99rem)'; // out of sight until the 3D puts them in place
     box.append(nm, sc); labels.set(p.id, { nm, sc, last: null });
   }
 }
@@ -227,7 +252,7 @@ function renderFlat() {
   const card = id => {
     const p = byId(id), b = el('button', 'fc' + (S.winners.includes(id) ? ' win' : '') + (lead.includes(id) ? ' lead' : ''));
     b.type = 'button'; b.dataset.id = id; b.style.setProperty('--c', color(p)); b.style.setProperty('--t', DARK_TEXT[p.look] ? '#24103f' : '#fff');
-    b.append(face(el('span', 'fa', p.photo ? '' : nameOf(p).slice(0, 1).toUpperCase()), p), el('span', 'fn', nameOf(p)));
+    b.append(face(el('span', 'fa', icon(p) ? '' : nameOf(p).slice(0, 1).toUpperCase()), p), el('span', 'fn', nameOf(p)));
     if (S.phase === 'play') b.append(el('span', 'fs', p.score));
     b.addEventListener('click', () => tap(id)); return b;
   };
@@ -275,7 +300,7 @@ function sync() {
   ensureLabels();
   const max = Math.max(5, ...S.players.map(p => p.score)), hs = {};
   S.players.forEach(p => { hs[p.id] = 0.45 + (1.15 * p.score) / max; });
-  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), look: p.look, photo: p.photo, cut: p.cut, nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
+  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), key: p.who || 'guest' + p.look + JSON.stringify(p.tone), person: person(p), nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
   const manyB = S.matchup && S.matchup.bench.length > 2; app.style.setProperty('--bw', manyB ? 2.08 : 2.5); app.style.setProperty('--bf', manyB ? '.6rem' : '.7rem');
   stage.setLayout(buildLayout());
   stage.setScores(hs, S.phase === 'play' ? leaders() : []);
@@ -311,12 +336,12 @@ function toast(msg) { if (S.phase === 'farm' && farm) { farm.toast(msg); return;
 function award(ids, n) { ids.forEach(id => { const p = byId(id); if (p) p.score = Math.max(0, p.score + n); }); }
 
 const fair = {
-  last: null, m: null,
+  m: null,
   pick(type) { const m = gen(type || 'ffa', sig(fair.m), type ? 8 : 0); fair.m = m; return m; },
-  commit(m) { commitRound(m, true); fair.last = m.type; },
+  commit(m) { commitRound(m, true); },
 };
 const farmApi = {
-  $, el, sfx, reduced: REDUCED, fair,
+  $, el, sfx, tone, reduced: REDUCED, fair,
   phase: () => S.phase,
   game: () => GAMES[S.game],
   mini: type => pickMiniName(S.game, type),
@@ -324,18 +349,24 @@ const farmApi = {
   status(round, hint) { if (round != null) $('#roundChip').textContent = round; if (hint != null) $('#hint').textContent = hint; },
   newGame: () => $('#dlgNew').showModal(),
 };
+// The farm is built in small steps while the family picks names, so Start is quick.
+let farmJob = null;
+const getFarm = () => (farmJob ||= import('./farm/ui.js?v=50').then(m => m.createFarm(farmApi)).then(f => (farm = f)).catch(err => { farmJob = null; throw err; }));
+const loading = on => { $('#fLoad').hidden = !on; $('#btnNew').disabled = on; }; // the sign covers the buttons, but a keyboard could still reach New game
 async function startFarm() {
   S.players.forEach(p => { p.name = nameOf(p); p.score = 0; });
   Object.assign(S, { phase: 'farm', round: 1, hist: newHist(), winners: [], undo: [], matchup: null, busy: false });
-  fair.last = fair.m = null; resetMiniDecks();
-  app.dataset.phase = 'farm'; wakeLock(); sfx.pop(); updateChrome();
+  fair.m = null; resetMiniDecks();
+  app.dataset.phase = 'farm'; wakeLock(); sfx.pop(); updateChrome(); loading(true);
   try {
-    if (!farm) farm = (await import('./farm/ui.js?v=45')).createFarm(farmApi);
-    farm.start({ players: S.players.map(p => ({ id: p.id, name: p.name, color: color(p), look: p.look, photo: p.photo, cut: p.cut })), rounds: S.rounds });
+    await sleep(60); // let the loading sign show first
+    await Promise.all([getFarm(), drawIcons()]);
+    await farm.start({ players: S.players.map(p => ({ id: p.id, name: p.name, color: color(p), icon: icon(p), person: person(p) })), rounds: S.rounds });
   } catch (err) {
     console.warn('Farm board unavailable:', err && err.message);
     S.phase = 'setup'; S.play = 'score'; sync(); toast('The farm board could not load here, so this is scoreboard only');
   }
+  loading(false);
 }
 function startGame() {
   if (S.play === 'farm') { startFarm(); return; }
@@ -381,11 +412,11 @@ function tap(id) {
 function rosterRow(p, inGame) {
   const row = el('div', 'prow'); row.style.setProperty('--c', color(p));
   const look = el('button', 'look'); look.type = 'button';
-  look.title = `Change look (now: ${LOOKS[p.look]})`; look.setAttribute('aria-label', `Change look for ${nameOf(p)}, now ${LOOKS[p.look]}`);
+  look.title = `Change color (now ${COLOR_NAMES[p.look]})`; look.setAttribute('aria-label', `Change color for ${nameOf(p)}, now ${COLOR_NAMES[p.look]}`);
   look.addEventListener('click', () => {
     const used = new Set(S.players.filter(q => q !== p).map(q => q.look)); let n = p.look;
     for (let i = 0; i < 8; i++) { n = (n + 1) % 8; if (!used.has(n)) break; }
-    if (n === p.look || used.has(n)) { toast('All 8 looks are taken'); return; }
+    if (n === p.look || used.has(n)) { toast('All 8 colors are taken'); return; }
     p.look = n; sfx.pop(); renderRosters(); sync(); stage.pulse(p.id);
   });
   face(look, p);
@@ -395,7 +426,7 @@ function rosterRow(p, inGame) {
   const inp = el('input'); inp.type = 'text'; inp.value = p.name; inp.maxLength = 10; inp.autocomplete = 'off'; inp.spellcheck = false; inp.enterKeyHint = 'done';
   inp.setAttribute('aria-label', 'Player name');
   inp.addEventListener('input', () => { p.name = inp.value; updateLabels(); if (FLAT) renderFlat(); });
-  inp.addEventListener('blur', () => { p.name = inp.value.trim() || freshName(); inp.value = p.name; saveRoster(); updateLabels(); updateChrome(); if (FLAT) renderFlat(); });
+  inp.addEventListener('blur', () => { p.name = inp.value.trim() || freshName(); inp.value = p.name; if (adopt(p)) { face(look, p); $(`.addp[data-who=${p.who}]`)?.remove(); } saveRoster(); sync(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
   row.append(look, cam, inp);
   if (inGame) {
@@ -416,13 +447,13 @@ function renderRosters() {
   saveRoster();
   $('#setupRoster').textContent = ''; $('#dlgRoster').textContent = '';
   S.players.forEach(p => box.append(rosterRow(p, inGame)));
-  if (S.players.length < 8) {
-    const a = el('button', 'addp'); a.type = 'button'; a.innerHTML = svg('plus'); a.append('Add player');
+  if (S.players.length < 8) for (const f of [...FAMILY.filter(q => !playing(q.who)).slice(0, 7 - S.players.length), null]) { // family who sat out get a button of their own, as far as the 8 places reach
+    const a = el('button', 'addp'); a.type = 'button'; a.innerHTML = svg('plus'); a.append(`Add ${f ? f.name : 'player'}`); if (f) a.dataset.who = f.who;
     a.addEventListener('click', () => {
-      const p = addPlayer();
+      const p = addPlayer(f);
       if (inGame) { const h = H(); h.played[p.id] = Math.min(...S.players.filter(q => q !== p).map(q => h.played[q.id] || 0)); S.matchup.bench.push(p.id); }
       sfx.pop(); renderRosters(); sync();
-      const inputs = $$('input', box); inputs[inputs.length - 1].select();
+      if (!f) $$('input', box).at(-1).select();
     });
     box.append(a);
   }
@@ -443,7 +474,7 @@ function removePlayer(p) {
 const FP = { img: null, p: null, cx: 0, cy: 0, scale: 1, picked: false };
 const fpR = () => +$('#faceSize').value * Math.min(FP.img.naturalWidth, FP.img.naturalHeight);
 function openFace(p) {
-  FP.p = p; FP.picked = false; $('#dlgFaceT').textContent = `Pick ${nameOf(p)}'s face`;
+  FP.p = p; FP.picked = false; $('#dlgFaceT').textContent = `Pick ${nameOf(p)}'s face`; faceClear.hidden = !p.photo;
   $('#dlgFace').showModal(); drawFace();
 }
 function drawFace() {
@@ -460,7 +491,7 @@ function drawFace() {
   ctx.drawImage(img, 0, 0);
   if (!FP.picked) return;
   const r = fpR();
-  ctx.fillStyle = 'rgba(14,5,34,.55)'; ctx.beginPath(); ctx.rect(0, 0, img.naturalWidth, img.naturalHeight); ctx.arc(FP.cx, FP.cy, r, 0, Math.PI * 2, true); ctx.fill();
+  ctx.fillStyle = 'rgba(52,26,8,.55)'; ctx.beginPath(); ctx.rect(0, 0, img.naturalWidth, img.naturalHeight); ctx.arc(FP.cx, FP.cy, r, 0, Math.PI * 2, true); ctx.fill();
   ctx.lineWidth = 3 / FP.scale; ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(FP.cx, FP.cy, r, 0, Math.PI * 2); ctx.stroke();
 }
 function facePoint(e) {
@@ -478,9 +509,11 @@ $('#faceFile').addEventListener('change', async e => {
 });
 $('#faceUse').addEventListener('click', () => {
   const p = FP.p; if (!p || !FP.img || !FP.picked) return;
-  p.photo = cropFace(FP.img, FP.cx, FP.cy, fpR()); p.cut = null;
-  $('#dlgFace').close(); sfx.pop(); renderRosters(); sync(); stage.pulse(p.id);
+  setFace(p, cropFace(FP.img, FP.cx, FP.cy, fpR()));
 });
+function setFace(p, o) { Object.assign(p, o); $('#dlgFace').close(); sfx.pop(); renderRosters(); sync(); stage.pulse(p.id); }
+const faceClear = el('button', 'btn', 'Remove picture'); faceClear.type = 'button'; $('#faceFileBtn').before(faceClear);
+faceClear.addEventListener('click', () => setFace(FP.p, { photo: null, tone: null }));
 
 /* ---------- coin flip ---------- */
 function openCoin(pair) {
@@ -617,16 +650,33 @@ function flatStage() {
 }
 
 async function init() {
-  (loadRoster() || FAMILY).forEach(q => { const p = addPlayer(); p.name = String(q.name || p.name).slice(0, 10); if (q.look >= 0 && q.look < 8) p.look = q.look; if (typeof q.photo === 'string' && /^(data:image\/|family\/[a-z]+\.jpg$)/.test(q.photo)) p.photo = q.photo; if (q.cut && /^family\/[a-z]+-full\.webp$/.test(q.cut.src) && [q.cut.w, q.cut.h].every(Number.isFinite)) p.cut = q.cut; });
+  (loadRoster() || FAMILY).forEach(q => {
+    const p = addPlayer(), hex = /^#[0-9a-f]{6}$/; p.name = String(q.name || p.name).slice(0, 10);
+    if (Number.isInteger(q.look) && q.look >= 0 && q.look < 8) p.look = q.look;
+    if (typeof q.who === 'string' && Object.hasOwn(LOOKS, q.who)) p.who = q.who;
+    if (typeof q.photo === 'string' && q.photo.startsWith('data:image/')) { p.photo = q.photo; p.tone = hex.test(q.tone?.skin) && hex.test(q.tone?.hair) ? q.tone : null; }
+  });
+  S.players.forEach(adopt); renderRosters(); updateChrome();
+  await new Promise(ok => requestAnimationFrame(() => setTimeout(ok))); await drawIcons(); // the list shows at once, then the round pictures one by one, then the 3D with its name tags
   try {
     if (new URLSearchParams(location.search).has('flat')) throw new Error('flat mode requested');
-    const mod = await import('./stage.js?v=31');
-    stage = mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
+    const mod = await import('./stage.js?v=50');
+    stage = await mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
   } catch (err) {
     console.warn('3D board unavailable, using the flat board:', err && err.message);
-    stage = flatStage(); FLAT = true; app.classList.add('flat');
+    FLAT = true; app.classList.add('flat');
   }
-  renderRosters(); sync();
+  sync();
   window.__jam = { S, stage, get farm() { return farm; } };
+  setTimeout(() => getFarm().catch(() => {}), 300); // if it fails, Start tries again and says so
 }
+// The second tap of a quick double tap must not press whatever just came up under the finger.
+let tapped = { t: -1e9 };
+addEventListener('click', e => {
+  if (!e.isTrusted || !e.detail) return;
+  const on = e.target.closest('button,dialog,canvas');
+  if (e.timeStamp - tapped.t < 400 && on !== tapped.on && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 30) { e.stopPropagation(); e.preventDefault(); }
+  else tapped = { t: e.timeStamp, x: e.clientX, y: e.clientY, on };
+}, true);
+
 init();
