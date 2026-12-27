@@ -133,7 +133,7 @@ main.mid{position:absolute;inset:0}
 .prow .rm svg{width:1rem;height:1rem;stroke-width:2.8}
 @media (hover:hover){.cam:hover,.prow .rm:not(:disabled):hover,.pts button:hover{background:rgba(190,130,50,.2);color:var(--ink)}}
 .prow .rm:disabled{opacity:.3}
-.prow :focus-visible{outline-offset:-.2rem}
+.prow :focus-visible,.gpick:focus-visible{outline-offset:-.2rem}
 .pts{flex:none;display:flex;align-items:center}
 .pts b{min-width:1.5rem;text-align:center;font-weight:700;font-size:1.15rem}
 .addp{display:flex;align-items:center;justify-content:center;gap:.4rem;height:var(--tap);border-radius:.6rem;border:.12rem dashed #a8793f;color:var(--soft);font-weight:600;font-size:1rem}
@@ -275,6 +275,19 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
 .ph{background-size:cover;background-position:center}
 .dot.ph{width:1.75rem;height:1.75rem;border-color:var(--c)}
 .look.ph::before{background:inherit;background-size:cover!important}
+
+/* ---------- pick a character (guests) ---------- */
+.look svg{pointer-events:none;position:absolute;right:.1rem;bottom:.12rem;width:1.1rem;height:1.1rem;padding:.22rem;border-radius:50%;background:#fff8e6;fill:var(--ink);box-shadow:0 .05rem .15rem rgba(50,24,6,.5)}
+.gpicks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.gpick{display:flex;flex-direction:column;align-items:center;gap:.2rem;min-width:0;padding:.4rem .2rem .35rem;border-radius:.7rem;font-weight:600;font-size:.95rem;line-height:1.15;background:var(--white);box-shadow:inset 0 0 0 .08rem rgba(74,40,16,.38),0 .16rem 0 var(--edge)}
+.gpic{width:min(100%,6rem,15.5dvh);aspect-ratio:1;border-radius:50%;border:.16rem solid #fff;background-color:var(--paper);box-shadow:0 .08rem .2rem rgba(50,24,6,.45)}
+.gpick[aria-pressed=true]{background:linear-gradient(180deg,var(--sun-l),var(--sun));box-shadow:inset 0 0 0 .14rem #a86604,0 .18rem 0 var(--sun-d)}
+.gcols{display:flex;flex-wrap:wrap}
+.gcol{width:var(--tap);height:var(--tap);display:grid;place-items:center}
+.gcol::before{content:'';width:1.7rem;height:1.7rem;border-radius:50%;background:var(--c);border:.14rem solid #fff;box-shadow:0 0 0 .08rem rgba(60,30,10,.4)}
+.gcol[aria-pressed=true]::before{box-shadow:0 0 0 .2rem var(--ink)}
+.gcol:disabled{opacity:.28}
+@media (hover:hover){.gpick:not([aria-pressed=true]):hover{background:#ffeebd}}
 
 /* ---------- farm board ---------- */
 .farm{display:none;position:absolute;inset:0}
@@ -553,6 +566,7 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
   .app{--wall:calc(var(--sl) + 32rem)}
   #rowRounds .seg::before,.mhelp,[data-phase=setup] .labels{display:none}
   .prow input{font-size:.9rem}
+  #lookColor:not([hidden])+.dnote{display:none}
   .poster{gap:.26rem .4rem;padding:.5rem .55rem .4rem}.poster .pgrid{gap:.26rem .4rem}
   .mgb .mgps{gap:.3rem}.mgb .mgp{gap:.25rem;padding:0 .4rem 0 .25rem;font-size:.86rem}.mgb .mgp .dot.ph{width:1.4rem;height:1.4rem}.mgb .mgps .btn.sm{padding:0 .45rem;font-size:.8rem}
 }

@@ -11,9 +11,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="style.css?v=51">
 <!-- fetch every script at once instead of one after the other; the addresses must match the imports exactly -->
-<link rel="modulepreload" href="app.js?v=50">
+<link rel="modulepreload" href="app.js?v=51">
 <link rel="modulepreload" href="toon.js">
 <link rel="modulepreload" href="cast.js">
 <link rel="modulepreload" href="minigames.js">
@@ -21,10 +21,10 @@
 <link rel="modulepreload" href="family.js">
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
-<link rel="modulepreload" href="stage.js?v=50">
+<link rel="modulepreload" href="stage.js?v=51">
 <link rel="modulepreload" href="props.js">
 <link rel="modulepreload" href="critters.js">
-<link rel="modulepreload" href="farm/ui.js?v=50">
+<link rel="modulepreload" href="farm/ui.js?v=51">
 <link rel="modulepreload" href="farm/core.js">
 <link rel="modulepreload" href="farm/stage.js">
 <link rel="modulepreload" href="farm/map.js">
@@ -153,7 +153,7 @@
   <div class="dlg">
     <div class="dhead"><h2 id="dlgPlayersT">Players and scores</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
     <div class="pgrid dscroll" id="dlgRoster"></div>
-    <div class="dfoot"><span class="dnote">Tap a color to change a player's look. New players join on the bench.</span><button class="btn primary" data-close>Done</button></div>
+    <div class="dfoot"><span class="dnote">Tap a picture to change a color or a guest's character. New players join on the bench.</span><button class="btn primary" data-close>Done</button></div>
   </div>
 </dialog>
 
@@ -162,6 +162,14 @@
     <div class="dhead"><h2 id="dlgResultsT">Final results</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
     <ol class="rank dscroll" id="rankList"></ol>
     <div class="dfoot"><button class="btn" id="resFlip" data-i="coin">Flip for it</button><button class="btn" id="resNew">New game</button><button class="btn primary" data-close>Keep playing</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgLook" aria-labelledby="dlgLookT">
+  <div class="dlg">
+    <div class="dhead"><h2 id="dlgLookT">Pick a character</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
+    <div class="gpicks dscroll" id="lookWho"></div>
+    <div class="dfoot"><div class="gcols" id="lookColor" role="group" aria-label="Color"></div><span class="dnote">The camera by their name matches skin and hair to a photo.</span><button class="btn primary" data-close>Done</button></div>
   </div>
 </dialog>
 
@@ -186,6 +194,6 @@
   </div>
 </dialog>
 
-<script type="module" src="app.js?v=50"></script>
+<script type="module" src="app.js?v=51"></script>
 </body>
 </html>

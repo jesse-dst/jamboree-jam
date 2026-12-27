@@ -12,6 +12,8 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const COLORS = ['#ff4fa3', '#ffb703', '#9b5cff', '#ff7a3d', '#2fd08a', '#2bb5ff', '#ff5266', '#e07bf0'];
 const COLOR_NAMES = ['pink', 'gold', 'purple', 'orange', 'green', 'blue', 'red', 'lilac'];
+// Who a guest can be: the number in cast.js and a name, grown-ups first.
+const GUESTS = [[3, 'Man'], [2, 'Woman'], [7, 'Grandpa'], [6, 'Grandma'], [1, 'Girl, braids'], [4, 'Girl, glasses'], [0, 'Boy, curls'], [5, 'Boy, short hair']];
 const DARK_TEXT = [false, true, false, false, true, false, false, false];
 const MODES = {
   ffa: { name: 'Random 4', help: 'Four players each round. Everyone plays the same amount.' },
@@ -38,6 +40,7 @@ const ICONS = {
   next: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   play: '<polygon points="6 3 20 12 6 21 6 3"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  pen: '<path d="M2 22l1.6-6.4L13 6.2l4.8 4.8-9.4 9.4zM14.8 4.4l1.9-1.9a1.7 1.7 0 0 1 2.4 0l2.4 2.4a1.7 1.7 0 0 1 0 2.4l-1.9 1.9z"/>',
   camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
   minus: '<path d="M5 12h14"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -58,11 +61,12 @@ const labels = new Map(); // id -> { nm, sc, last }
 const byId = id => S.players.find(p => p.id === id);
 const color = p => COLORS[p.look];
 const nameOf = p => p.name.trim() || 'Player';
-// A player is a family member (who), always as themselves, or a guest whose looks follow their color, with skin and hair taken from their photo if they have one.
-const person = p => LOOKS[p.who] || guestLook(p.look, p.tone || undefined);
+// A player is a family member (who), always as themselves, or a guest who picked one of the GUESTS, with skin and hair taken from their photo if they have one.
+const person = p => LOOKS[p.who] || guestLook(p.guest, p.tone || undefined);
+const personKey = p => p.who || 'guest' + p.guest + JSON.stringify(p.tone);
 const icons = new Map(); let drawn = false; // the player list shows first, plain colors; drawIcons() adds the pictures
 function icon(p) { // round picture: their own photo, or a portrait of their 3D character
-  if (p.photo) return p.photo; const k = (p.who || 'guest') + p.look;
+  if (p.photo) return p.photo; const k = personKey(p) + p.look;
   if (!icons.has(k) && drawn) { let u = null; try { u = portrait(person(p), 192, shadeOf(color(p))); } catch (_) { /* no 3D here: the colored dot stays */ } icons.set(k, u); }
   return icons.get(k);
 }
@@ -72,7 +76,7 @@ async function drawIcons() { // one at a time, so the page never freezes for lon
   drawn = true; for (const p of S.players) { await sleep(0); const b = $$('#setupRoster .look')[S.players.indexOf(p)]; if (b) face(b, p); else icon(p); }
 }
 const ROSTER_KEY = 'jamboree.roster.v5', OLD_KEY = 'jamboree.roster.v4';
-function saveRoster() { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(p => ({ name: p.name, look: p.look, who: p.who, photo: p.photo, tone: p.tone })))); } catch (_) { toast('Could not save the players on this device'); } }
+function saveRoster() { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(p => ({ name: p.name, look: p.look, who: p.who, guest: p.guest, photo: p.photo, tone: p.tone })))); } catch (_) { toast('Could not save the players on this device'); } }
 function loadRoster() { // the last version kept the family as picture cut-outs; turn those into their 3D characters
   const read = k => { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) && a.length >= 5 && a.length <= 8 && a.every(q => q && typeof q === 'object') ? a : null; } catch (_) { return null; } };
   return read(ROSTER_KEY) || read(OLD_KEY)?.map(q => { const m = /family\/([a-z]+)/.exec(q.cut?.src || q.photo || ''); return m ? { ...q, who: m[1], photo: null } : q; });
@@ -87,7 +91,8 @@ function freshName() { let n = S.players.length + 1; while (S.players.some(p => 
 const playing = who => S.players.some(p => p.who === who);
 function addPlayer(f) { // f: someone from the family who is back; without it, a guest
   const used = new Set(S.players.map(p => p.look)); let look = f && !used.has(f.look) ? f.look : 0; while (used.has(look)) look++;
-  const p = { id: S.nextId++, name: f?.name ?? freshName(), look, who: f?.who ?? null, photo: null, tone: null, score: 0 };
+  let guest = look; while (S.players.some(q => !q.who && q.guest === guest)) guest = (guest + 1) % 8; // two guests start out as two different people
+  const p = { id: S.nextId++, name: f?.name ?? freshName(), look, guest, who: f?.who ?? null, photo: null, tone: null, score: 0 };
   S.players.push(p); return p;
 }
 function adopt(p) { // a guest with a family name is that person, unless they are playing already
@@ -175,7 +180,7 @@ function pushUndo(snap) { S.undo.push(snap || snapshot()); if (S.undo.length > 3
 function undo() {
   if (S.busy || S.coin || !S.undo.length) return;
   Object.assign(S, JSON.parse(S.undo.pop()));
-  sfx.undo(); sync(); toast('Undone');
+  sfx.undo(); sync(); saveRoster(); toast('Undone');
 }
 
 /* ---------- board layout ---------- */
@@ -300,7 +305,7 @@ function sync() {
   ensureLabels();
   const max = Math.max(5, ...S.players.map(p => p.score)), hs = {};
   S.players.forEach(p => { hs[p.id] = 0.45 + (1.15 * p.score) / max; });
-  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), key: p.who || 'guest' + p.look + JSON.stringify(p.tone), person: person(p), nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
+  stage.setPlayers(S.players.map(p => ({ id: p.id, color: color(p), key: personKey(p), person: person(p), nameEl: labels.get(p.id).nm, scoreEl: labels.get(p.id).sc })));
   const manyB = S.matchup && S.matchup.bench.length > 2; app.style.setProperty('--bw', manyB ? 2.08 : 2.5); app.style.setProperty('--bf', manyB ? '.6rem' : '.7rem');
   stage.setLayout(buildLayout());
   stage.setScores(hs, S.phase === 'play' ? leaders() : []);
@@ -351,7 +356,7 @@ const farmApi = {
 };
 // The farm is built in small steps while the family picks names, so Start is quick.
 let farmJob = null;
-const getFarm = () => (farmJob ||= import('./farm/ui.js?v=50').then(m => m.createFarm(farmApi)).then(f => (farm = f)).catch(err => { farmJob = null; throw err; }));
+const getFarm = () => (farmJob ||= import('./farm/ui.js?v=51').then(m => m.createFarm(farmApi)).then(f => (farm = f)).catch(err => { farmJob = null; throw err; }));
 const loading = on => { $('#fLoad').hidden = !on; $('#btnNew').disabled = on; }; // the sign covers the buttons, but a keyboard could still reach New game
 async function startFarm() {
   S.players.forEach(p => { p.name = nameOf(p); p.score = 0; });
@@ -412,8 +417,12 @@ function tap(id) {
 function rosterRow(p, inGame) {
   const row = el('div', 'prow'); row.style.setProperty('--c', color(p));
   const look = el('button', 'look'); look.type = 'button';
-  look.title = `Change color (now ${COLOR_NAMES[p.look]})`; look.setAttribute('aria-label', `Change color for ${nameOf(p)}, now ${COLOR_NAMES[p.look]}`);
+  const label = () => { // a guest's picture carries a pencil and opens the characters
+    look.innerHTML = p.who ? '' : svg('pen'); look.title = p.who ? `Change color (now ${COLOR_NAMES[p.look]})` : 'Pick a character'; look.setAttribute('aria-label', p.who ? `Change color for ${nameOf(p)}, now ${COLOR_NAMES[p.look]}` : `Pick a character for ${nameOf(p)}`);
+  };
+  label();
   look.addEventListener('click', () => {
+    if (!p.who) { openLook(p); return; }
     const used = new Set(S.players.filter(q => q !== p).map(q => q.look)); let n = p.look;
     for (let i = 0; i < 8; i++) { n = (n + 1) % 8; if (!used.has(n)) break; }
     if (n === p.look || used.has(n)) { toast('All 8 colors are taken'); return; }
@@ -426,7 +435,7 @@ function rosterRow(p, inGame) {
   const inp = el('input'); inp.type = 'text'; inp.value = p.name; inp.maxLength = 10; inp.autocomplete = 'off'; inp.spellcheck = false; inp.enterKeyHint = 'done';
   inp.setAttribute('aria-label', 'Player name');
   inp.addEventListener('input', () => { p.name = inp.value; updateLabels(); if (FLAT) renderFlat(); });
-  inp.addEventListener('blur', () => { p.name = inp.value.trim() || freshName(); inp.value = p.name; if (adopt(p)) { face(look, p); $(`.addp[data-who=${p.who}]`)?.remove(); } saveRoster(); sync(); });
+  inp.addEventListener('blur', () => { p.name = inp.value.trim() || freshName(); inp.value = p.name; if (adopt(p)) { face(look, p); $(`.addp[data-who=${p.who}]`)?.remove(); } label(); saveRoster(); sync(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
   row.append(look, cam, inp);
   if (inGame) {
@@ -467,6 +476,21 @@ function removePlayer(p) {
     else { award(S.winners.filter(i => i !== p.id), -1); S.winners = []; setMatch(gen(m.type)); }
   }
   sfx.undo(); renderRosters(); sync();
+}
+
+/* ---------- character picker for guests ---------- */
+function openLook(p) {
+  const taken = new Set(S.players.filter(q => q !== p).map(q => q.look));
+  const button = (cls, key, v, name) => { const b = el('button', cls); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name); b.addEventListener('click', () => { p[key] = v; sfx.pop(); renderRosters(); sync(); stage.pulse(p.id); show(); }); return b; };
+  const people = GUESTS.map(([g, name]) => { const b = button('gpick', 'guest', g, name); b.append(el('span', 'gpic'), name); return b; });
+  const colors = COLORS.map((c, i) => { const b = button('gcol', 'look', i, COLOR_NAMES[i] + (taken.has(i) ? ', taken' : '')); b.style.setProperty('--c', c); b.disabled = taken.has(i); return b; });
+  const show = async () => { // the pictures come one at a time, so the page never freezes for long
+    people.forEach((b, i) => b.setAttribute('aria-pressed', GUESTS[i][0] === p.guest)); colors.forEach((b, i) => b.setAttribute('aria-pressed', i === p.look));
+    for (const [i, b] of people.entries()) { await sleep(0); face(b.firstChild, { ...p, guest: GUESTS[i][0], photo: null }); }
+  };
+  drawn = true; $('#dlgLookT').textContent = `Pick ${nameOf(p)}'s character`; $('#lookWho').replaceChildren(...people); $('#lookColor').replaceChildren(...colors); $('#lookColor').hidden = taken.size > 6; // nothing to choose with 8 players
+  $('#dlgLook').onclose = () => $$('.prow .look')[S.players.indexOf(p)]?.focus(); // the row was drawn again meanwhile
+  $('#dlgLook').showModal(); show();
 }
 
 /* ---------- face picker: one family picture, tap each player's face ---------- */
@@ -653,6 +677,7 @@ async function init() {
   (loadRoster() || FAMILY).forEach(q => {
     const p = addPlayer(), hex = /^#[0-9a-f]{6}$/; p.name = String(q.name || p.name).slice(0, 10);
     if (Number.isInteger(q.look) && q.look >= 0 && q.look < 8) p.look = q.look;
+    p.guest = GUESTS.some(g => g[0] === q.guest) ? q.guest : p.look; // before guests could pick, their color decided
     if (typeof q.who === 'string' && Object.hasOwn(LOOKS, q.who)) p.who = q.who;
     if (typeof q.photo === 'string' && q.photo.startsWith('data:image/')) { p.photo = q.photo; p.tone = hex.test(q.tone?.skin) && hex.test(q.tone?.hair) ? q.tone : null; }
   });
@@ -660,7 +685,7 @@ async function init() {
   await new Promise(ok => requestAnimationFrame(() => setTimeout(ok))); await drawIcons(); // the list shows at once, then the round pictures one by one, then the 3D with its name tags
   try {
     if (new URLSearchParams(location.search).has('flat')) throw new Error('flat mode requested');
-    const mod = await import('./stage.js?v=50');
+    const mod = await import('./stage.js?v=51');
     stage = await mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
   } catch (err) {
     console.warn('3D board unavailable, using the flat board:', err && err.message);
