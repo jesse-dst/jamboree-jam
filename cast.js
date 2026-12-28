@@ -835,7 +835,8 @@ export const guestLook = (i, { skin, hair } = {}) => { const [s, h, L] = GUESTS[
 let studio = null; const shots = new Map();
 export function portrait(look, px = 256, bg = '#8fd0f5') {
   const key = JSON.stringify([look, px, bg]); if (shots.has(key)) return shots.get(key);
-  if (!studio) { const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new T.Scene(); lights(r, scene, { q: 'low' }); studio = { r, scene, cam: new T.PerspectiveCamera(24, 1, .1, 50) }; }
+  if (studio === false) throw new Error('no 3D here'); // one failed try is enough, each one is slow
+  if (!studio) { studio = false; const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new T.Scene(); lights(r, scene, { q: 'low' }); studio = { r, scene, cam: new T.PerspectiveCamera(24, 1, .1, 50) }; }
   const { r, scene, cam } = studio, p = makePerson(look), hr = look.body.hr, top = Math.min(p.height, p.headY + hr * 1.28), low = look.body.chin - hr * .5, y = (top + low) / 2, d = (top - low) * 1.06 / 2 / Math.tan(12 * Math.PI / 180);
   p.face('happy'); p.group.rotation.y = -.22; scene.background = new T.Color(bg); scene.add(p.group); r.setPixelRatio(1); r.setSize(px, px, false); cam.position.set(0, y + d * .04, d + hr * .6); cam.lookAt(0, y, 0); r.render(scene, cam);
   const url = r.domElement.toDataURL('image/png'); p.dispose(); shots.set(key, url); return url;

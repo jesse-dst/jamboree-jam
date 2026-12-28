@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Skill games check</title>
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../quick/skill.css">
+<style>.fr{position:absolute;inset:.4rem .8rem auto;display:flex;justify-content:space-between;font:400 1.1rem var(--fd);color:#fff}.qk-mid{position:absolute;left:50%;top:2.2rem;translate:-50% 0;width:min(34rem,100% - .8rem);height:calc(100% - 3.4rem);max-height:28rem}#sent{position:fixed;left:0;bottom:0;font:11px monospace;background:#fffc;z-index:99}</style>
+<div class="app"><div class="fr"><span>Kinleigh</span><span id="name"></span><span>Dad</span></div><div class="qk-mid"></div></div><div id="sent"></div>
+<script type="module">
+// ?game=draw&seed=5 mounts one skill game with the real rules. ?seat=0 one go, then the other one is made up (&other=300, or &other=same); ?seat=both one after the other on this screen. &idle=1 nobody plays here. &fast=1. &box=557x200 the size of the middle of the card. &sound=1.
+import { QUICK } from '../quick/rules.js';
+import { SKILL } from '../quick/skill.js';
+const P = new URLSearchParams(location.search), key = P.get('game') || 'draw', q = QUICK[key], fast = P.has('fast'), wait = ms => new Promise(r => setTimeout(r, fast ? 0 : ms));
+let seed = +(P.get('seed') || 5) * 7919; const rng = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+let ac = null; const tone = (f, at, dur, type = 'sine', vol = 0.15, f2 = null) => { if (!P.has('sound')) return; ac ||= new AudioContext(); const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur); };
+const sfx = Object.fromEntries(['tick', 'pop', 'win', 'coin', 'land', 'undo'].map((k, i) => [k, () => tone(300 + i * 120, 0, 0.12)]));
+const m = { key, ids: [1, 2], prize: 5, duel: false, s: q.start(rng) }, who = [{ name: 'Kinleigh', color: '#ff4f9a', icon: null }, { name: 'Dad', color: '#2f86c9', icon: null }];
+document.querySelector('#name').textContent = q.name;
+const view = SKILL[key]({ m, who, local: [true, true], el, sfx, tone, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, fast, wait }); const mid = document.querySelector('.qk-mid'); mid.append(view.el); if (P.has('box')) [mid.style.width, mid.style.height] = P.get('box').split('x').map(n => n + 'px');
+const T = window.T = { m, view, sent: [], off: null }, go = seat => new Promise(r => { T.off = view.ask(seat, v => { T.sent.push(v); document.querySelector('#sent').textContent = `sent ${T.sent} = ${q.say(v)}`; r(v); }); });
+window.ready = true;
+while (!P.has('idle') && m.s.win == null) {
+  const mv = [await go(0)]; mv[1] = P.get('seat') === 'both' ? await go(1) : P.get('other') === 'same' ? mv[0] : P.has('other') ? +P.get('other') : q.auto(m.s, 1, rng);
+  mv.forEach((v, seat) => { if (q.move(m.s, seat, v, rng) === false) throw Error(`not allowed: ${v}`); }); await view.moved([0, 1], mv); T.shown = (T.shown || 0) + 1;
+}
+</script></html>

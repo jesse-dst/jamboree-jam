@@ -1,0 +1,14 @@
+{
+  "name": "jamboree-jam",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // Off so names and addresses are not kept in Cloudflare logs.
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Per address and minute. A whole family shares one address. The number only has to be different from other limits in the account.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "526526", "simple": { "limit": 60, "period": 60 } }]
+}

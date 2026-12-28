@@ -140,6 +140,30 @@ main.mid{position:absolute;inset:0}
 @media (hover:hover){.addp:hover{background:rgba(255,201,51,.28);color:var(--ink)}}
 .addp svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 
+/* everybody on their own phone: the way in, and the room */
+.seg button:disabled:not(.on){opacity:.45}.seg button:disabled{cursor:default}
+.join{flex:1 0 100%;min-width:0;display:flex;flex-direction:column;gap:.45rem}
+.jt{font-family:var(--fd);font-size:1.15rem;text-align:center}
+.jwhos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+.jwho{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.12rem;min-width:0;min-height:max(4.1rem,44px);padding:.25rem .15rem .3rem;border-radius:.6rem;font-weight:600;font-size:.88rem;line-height:1.05;text-align:center;background:var(--white);box-shadow:inset 0 0 0 .08rem rgba(74,40,16,.38),0 .16rem 0 var(--edge)}
+.jwho[aria-pressed=true]{background:linear-gradient(180deg,var(--sun-l),var(--sun));box-shadow:inset 0 0 0 .14rem #a86604,0 .18rem 0 var(--sun-d)}
+.jpic{display:grid;place-items:center;flex:none;width:2.3rem;height:2.3rem;border-radius:50%;border:.13rem solid #fff;background-color:var(--paper-d);box-shadow:0 .08rem .2rem rgba(50,24,6,.45)}
+.jpic svg{width:1.4rem;height:1.4rem;fill:none;stroke:var(--soft);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.join input{min-width:0;height:var(--tap);padding:0 .8rem;border:.12rem solid #a8793f;border-radius:.6rem;background:#fffdf6;font-weight:600;font-size:max(16px,1.05rem)}
+.jrow{display:flex;align-items:center;gap:.45rem}.jrow span{color:var(--soft)}
+#joinCode{flex:1 1 5rem;width:5rem;font-family:var(--fd);font-weight:400;font-size:max(16px,1.35rem);letter-spacing:.14em;text-align:center}#joinCode::placeholder{color:#a58a63}
+.jrow .btn{flex:0 1 auto;padding:0 .9rem;font-size:1rem}
+.rbar{flex:1 0 100%;display:flex;align-items:center;gap:.5rem;min-height:var(--tap);padding:0 .3rem 0 .9rem;border-radius:.6rem;color:var(--cream);background:var(--board);box-shadow:inset 0 .09rem 0 rgba(255,226,170,.5),0 .16rem 0 var(--wood-dd)}
+.rbar b{flex:1;font-family:var(--fd);font-weight:400;font-size:1.75rem;letter-spacing:.12em;line-height:1;color:#ffd766;user-select:all}
+.prow.away .look::before{filter:grayscale(1);opacity:.6}.prow.away input{color:var(--soft)}.prow.away::after{content:'Away';flex:none;padding-right:.6rem;font-size:.8rem;color:var(--soft)}
+.droom{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:1rem;align-items:start}
+.dqr svg{display:block;width:100%;border-radius:.6rem;box-shadow:0 0 0 .1rem rgba(74,40,16,.38),var(--shade)}
+.droom .dtext b{display:block;color:var(--ink);overflow-wrap:anywhere}
+.rlist{list-style:none;padding:.6rem 0 0;display:grid;gap:.35rem}
+.rlist li{display:flex;align-items:center;gap:.5rem;min-height:2.4rem;padding:.1rem .3rem .1rem .7rem;border-radius:.55rem;background:var(--white);box-shadow:inset 0 0 0 .08rem rgba(74,40,16,.3)}
+.rlist b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}.rlist span{font-size:.85rem;color:var(--soft)}.rlist .away b{color:var(--soft)}
+.noline{position:fixed;z-index:30;left:50%;top:calc(var(--st) + .2rem);translate:-50% 0;padding:.4rem 1rem .5rem;border-radius:.5rem;font-weight:600;color:#fff8e8;background:var(--barn-d);box-shadow:0 0 0 .1rem #fff,var(--shade);pointer-events:none}
+
 /* ---------- 3D lobby and scoreboard ---------- */
 .stage{position:absolute;inset:0;overflow:hidden;--fl:var(--sl);--fr:var(--sr);--ft:calc(var(--st) + 5rem);--fb:calc(var(--sb) + 3.6rem)}
 [data-phase=setup] .stage{left:calc(var(--wall) - .4rem);--ft:calc(var(--st) + 3rem);--fb:calc(var(--sb) + 4.3rem);--fl:.8rem}
@@ -170,6 +194,7 @@ main.mid{position:absolute;inset:0}
 .ctrl{position:absolute;z-index:6;left:var(--sl);right:var(--sr);bottom:calc(var(--sb) + .15rem);display:flex;align-items:center;justify-content:center;gap:.6rem}
 .ctrl .btn{height:max(2.9rem,44px)}
 [data-phase=setup] .ctrl,[data-phase=farm] .ctrl,[data-phase=farm] #btnPlayers{display:none}
+.app:not([data-room=lead],[data-room=in]) #btnRoom,.app[data-room=in] #btnNew{display:none}
 .app.coin #ctrl{display:none}
 .app:not(.coin) .coinbar{display:none}
 .coinbar{--focus:var(--cream);left:50%;right:auto;translate:-50% 0;width:max-content;max-width:calc(100% - var(--sl) - var(--sr));padding:.4rem .6rem .5rem;border-radius:.9rem;background:var(--board);box-shadow:inset 0 .09rem 0 rgba(255,226,170,.5),0 0 0 .08rem var(--wood-dd),0 .25rem 0 .08rem var(--wood-dd),var(--shade)}
@@ -583,6 +608,7 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
   .poster{overflow-y:auto}
   .poster .pgrid,.dlg .pgrid{grid-template-columns:minmax(0,1fr)}
   .srow,#rowRounds{flex-basis:100%}.wide .seg::before{display:none}
+  .droom{grid-template-columns:minmax(0,1fr)}.dqr{width:min(100%,16rem);margin:0 auto}
   .seg button{padding:0 .3rem;font-size:.9rem}
   .mhelp{display:none}
   [data-phase=setup] .stage{left:0;top:calc(var(--wall) - .3rem);--ft:.4rem}
@@ -615,6 +641,18 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
   .ordl{grid-template:none!important;grid-auto-flow:row!important}.fhow{flex-direction:column;gap:.8rem;font-size:1.1rem;bottom:calc(var(--sb) + 5rem)}
   .fcard.ch::before{left:-.3rem;right:-.3rem}
   .mgi{text-align:center}
+}
+/* the music player: a screen of 240 by 320, so the poster gets nearly all of it */
+@media (max-width:300px){
+  :root{--tap:2.7rem}
+  .rotate,[data-phase=setup] .brand{display:none}
+  .app{--wall:calc(100% - 4.6rem)}
+  .setup{padding-top:calc(var(--st) + .2rem);--trim:.4rem}
+  [data-phase=setup] .top{left:auto;right:.2rem;top:auto;bottom:.5rem;width:auto;z-index:6}
+  .poster{padding:.75rem .5rem .5rem}.jwhos{gap:.3rem}.jwho{min-height:3.4rem;font-size:.8rem}.jpic{width:1.8rem;height:1.8rem}
+  .jrow{flex-wrap:wrap}.jrow span{display:none}.jrow .btn{flex:1 1 auto}
+  .btn.startbtn{height:3rem;font-size:1.25rem;left:calc(50% - 1.4rem)}
+  .fturn:has(.fmsg) .fwho b{display:none}.fmsg b{font-size:1.15rem}
 }
 @keyframes fadeout{0%,80%{opacity:1}100%{opacity:0}}
 

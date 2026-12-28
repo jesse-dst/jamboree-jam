@@ -1,0 +1,108 @@
+/* The five skill games: one picture that fills the middle of the card, and what lies on top of it. .qs[data-at] says where the go is: rest, ask, go (3-2-1), play, end, both. */
+.qk-mid>.qs{position:absolute;inset:0;border-radius:.75rem;overflow:hidden;container-type:size;background:linear-gradient(180deg,#7cc6f2,#d3eefb 62%);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.qs-on,.qs-on body{touch-action:none}
+.qs>*{position:absolute}
+.qs svg{display:block;overflow:visible}
+.qs-defs{width:0;height:0}
+.qs-pic{inset:0}.qs-pic>svg{position:absolute;inset:0;width:100%;height:100%}
+@container (min-aspect-ratio:16/10){.qs-pic>svg{top:-16%;height:128%}.qs-draw .qs-pic>svg{top:0;height:112%}} /* a wide, low card: closer to what matters */
+.qs-pad{inset:0;width:100%;height:100%;z-index:3;touch-action:none;outline:none}
+/* sizes follow the box, not the page: a card can be low (a phone on its side) or tall */
+.qs-card,.qs-pick,.qs-duo,.qs-321{font-size:1rem;font-size:clamp(.62rem,min(7.4cqh,4.4cqw),1.5rem)}
+.qs .qs-word{z-index:4;left:50%;top:.5rem;translate:-50% 0;width:max-content;max-width:94%;padding:.1em .75em .18em;border-radius:.45em;background:var(--sheet);box-shadow:0 0 0 .09em #8a5a2c,0 .2em 0 .09em var(--edge);color:var(--ink);font:400 1.7em/1.15 var(--fd);font-size:clamp(1rem,min(12cqh,7.6cqw),2.5rem);text-align:center;text-wrap:balance;pointer-events:none}
+.qs-word:empty{display:none}.qs .qs-word.low{top:auto;bottom:.6rem}
+.qs-word[data-mood=now]{background:var(--red);color:#fff8e8;font-size:clamp(1.6rem,min(22cqh,15cqw),4.6rem)}
+.qs-word[data-mood=calm]{opacity:.94}
+.qs-word[data-mood=good]{background:linear-gradient(180deg,var(--sun-l),var(--sun))}
+.qs .qs-321{z-index:4;inset:0;display:grid;place-items:center;font:400 9em/1 var(--fd);color:#fffaf0;text-shadow:0 .05em 0 var(--barn-d),0 0 .12em var(--barn-d),0 0 .05em var(--barn-d),0 .1em .2em rgba(50,24,6,.5);pointer-events:none}
+.qs-321:empty{display:none}
+/* whose go it is, with their face in their color */
+.qs .qs-card{z-index:4;inset:0;display:none;flex-direction:column;align-items:center;gap:.5em;padding:.7em .4em 1em;background:rgba(58,30,8,.14)}
+.qs[data-at=ask] .qs-card{display:flex}
+.qs-who{display:flex;align-items:center;gap:.45em;min-width:0}
+.qs-who b{font:400 1.7em/1.1 var(--fd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qs-card .qs-who{padding:.28em 1em .3em .4em;border-radius:3em;background:var(--sheet);box-shadow:0 0 0 .22em var(--c),0 .3em .5em rgba(50,24,6,.4)}
+.qs-dot{display:grid;place-items:center;width:3em;height:3em;border-width:.16em;border-color:var(--c);background-size:cover;background-position:center;color:#fff;font:400 1em/1 var(--fd)}
+.qs-card p{padding:.15em .8em .22em;border-radius:.5em;background:rgba(255,250,236,.94);color:var(--ink);font-size:1.25em;font-weight:600;line-height:1.2;text-align:center}
+.qs-card .btn{margin-top:auto;height:max(2.4em,44px);padding:0 1.6em;font-size:1.6em;border-radius:.6em}
+/* on a low card the words and the button must not cover what the game is about */
+.qs-draw .qs-card p{margin-top:auto}.qs-draw .qs-card .btn{margin-top:0}
+.qs-pic{transition:translate .3s}.qs:is(.qs-stop,.qs-odd)[data-at=ask] .qs-pic{translate:0 -9%}
+/* both results next to each other */
+.qs .qs-duo{z-index:5;inset:0;display:none;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:.4em .7em;padding:.6em .7em .8em;background:rgba(58,30,8,.36)}
+.qs[data-at=both] .qs-duo{display:grid}
+.qs-vs{grid-column:1/-1;justify-self:center;padding:.05em .8em .12em;border-radius:.4em;background:linear-gradient(180deg,var(--sun-l),var(--sun));box-shadow:0 .14em 0 var(--sun-d);font:400 1.8em/1.15 var(--fd)}
+.qs-vs:empty{display:none}
+.qs-res{grid-row:2;align-self:center;height:min(100%,88cqw);display:flex;flex-direction:column;align-items:center;gap:.25em;min-height:0;padding:.45em .4em .5em;border-radius:.8em;background:var(--sheet);box-shadow:inset 0 0 0 .22em var(--c),0 .3em .6em rgba(50,24,6,.4);animation:qs-in .35s cubic-bezier(.3,1.5,.5,1) both}
+.qs-res:last-child{animation-delay:.12s}
+.qs-res.won{background:linear-gradient(180deg,#fff3bd,#ffd65a);scale:1.03}
+.qs-res.lost{scale:.94}
+.qs-res .qs-who{max-width:100%}.qs-res .qs-who b{font-size:1.25em}.qs-res .qs-dot{width:2.2em;height:2.2em}
+.qs-art{flex:1;min-height:0;align-self:stretch}.qs-art svg{width:100%;height:100%}.qs-stop .qs-art{flex:0 1 auto;margin:auto 0;aspect-ratio:262/136;border-radius:.6em;overflow:hidden;background:#bfe6fa}
+.qs-val{font:400 1.3em/1.1 var(--fd);text-align:center;text-wrap:balance}
+@keyframes qs-in{from{opacity:0;transform:translateY(1.2em) scale(.9)}}
+
+/* ---------- quick draw ---------- */
+.qs-draw{background:linear-gradient(180deg,#7f9fd0,#f0c3a4 70%)}
+.qs-draw .qs-pic{background:linear-gradient(180deg,#6f93cb,#f4c9a6 75%)}
+.qs-draw .qs-pic[data-mood=crow]{background:linear-gradient(180deg,#ffb52e,#ffe98f 75%)}
+.qs-rays{fill:#fff3b0;opacity:0}[data-mood=crow] .qs-rays{opacity:.75}
+.qs-hd{transform-origin:166px 116px}.qs-bk2{transform-origin:200px 60px}.qs-bk1{transform-origin:200px 54px}.qs-wing{transform-origin:116px 118px}.qs-tail{transform-origin:118px 128px}.qs-body{transform-origin:154px 170px}
+.qs-roo .qs-shut,.qs-brow,.qs-mouth,.qs-caw,.qs-fea path{opacity:0}
+.qs-pic[data-mood=""] .qs-hd{animation:qs-nod 2.6s ease-in-out infinite}.qs-pic[data-mood=""] .qs-tail{animation:qs-sway 1.9s ease-in-out infinite}
+@keyframes qs-nod{0%,100%{transform:none}30%{transform:rotate(5deg) translateY(2px)}60%{transform:rotate(-3deg)}}
+@keyframes qs-sway{50%{transform:rotate(-4deg)}}
+[data-mood=puff] .qs-body{transform:scale(1.09,1.07)}[data-mood=puff] .qs-hd{transform:translateY(-9px) rotate(-6deg)}[data-mood=puff] :is(.qs-body,.qs-hd){transition:transform .3s}
+[data-mood=puff] .qs-lid{opacity:0}
+[data-mood=crow] .qs-hd{transform:translate(-3px,-10px) rotate(-30deg) scale(1.06,1.17)}[data-mood=crow] .qs-bk1{transform:rotate(-20deg)}[data-mood=crow] .qs-bk2{transform:rotate(30deg)}
+[data-mood=crow] :is(.qs-mouth,.qs-shut,.qs-caw){opacity:1}[data-mood=crow] :is(.qs-open,.qs-lid){opacity:0}
+[data-mood=crow] .qs-body{transform:scale(1.05,1.06)}[data-mood=crow] .qs-wing{transform:rotate(-38deg) scale(1.1)}[data-mood=crow] .qs-tail{transform:rotate(12deg)}
+.qs-pic[data-mood=crow] .qs-roo{animation:qs-shake .09s linear infinite}.qs-pic[data-mood=crow] .qs-caw{animation:qs-blink .22s steps(1) infinite}
+@keyframes qs-shake{25%{transform:translate(1.6px,-1px)}75%{transform:translate(-1.6px,1px)}}
+@keyframes qs-blink{50%{opacity:.35}}
+[data-mood=cross] .qs-brow{opacity:1}[data-mood=cross] .qs-lid{opacity:0}[data-mood=cross] .qs-hd{transform:translateY(5px) rotate(9deg)}[data-mood=cross] .qs-wing{transform:rotate(-16deg)}[data-mood=cross] .qs-tail{transform:rotate(-14deg)}
+.qs-pic[data-mood=cross] .qs-roo{animation:qs-shake .12s linear 5}
+
+/* ---------- milk race ---------- */
+.qs-pail{transform-origin:0 0}.qs-moo{transform-origin:196px 200px}.qs-face{transform-origin:52px 110px}.qs-jet{opacity:0}.qs-drop ellipse{opacity:0}.qs-over{opacity:0;transition:opacity .2s}
+.qs-teat{transform-box:fill-box;transform-origin:50% 0}
+.qs-tl{animation:qs-sway 1.6s ease-in-out infinite}
+.qs-fill{transform:translateY(calc((1 - var(--full))*72px));transition:transform .12s}
+.qs .qs-tally{z-index:2;right:4%;top:max(1.7rem,7%);font:400 4rem/1 var(--fd);font-size:clamp(2.2rem,min(27cqh,19cqw),6.4rem);color:#fffaf0;text-shadow:0 .05em 0 var(--barn-d),0 0 .12em var(--barn-d),0 0 .05em var(--barn-d);opacity:0}
+.qs[data-at=play] .qs-tally{opacity:1}
+.qs .qs-time{left:3%;right:3%;top:.6rem;height:.75rem;border-radius:.5rem;padding:.14rem;background:#5d3414;box-shadow:0 .12rem 0 rgba(50,24,6,.4);opacity:0}
+.qs-time i{display:block;height:100%;border-radius:.4rem;background:linear-gradient(180deg,var(--sun-l),var(--sun));transform-origin:0 0}
+.qs[data-at=play] .qs-time{opacity:1}
+
+/* ---------- park the tractor ---------- */
+.qs-nod{transform-origin:-22px 0}.qs-hay{transform-box:fill-box;transform-origin:50% 100%}.qs-dust ellipse{opacity:0}
+.qs-smoke ellipse{animation:qs-smoke 1.2s linear infinite;transform-origin:-38px -100px}.qs-smoke ellipse:nth-child(2){animation-delay:-.4s}.qs-smoke ellipse:nth-child(3){animation-delay:-.8s}.qs-res .qs-smoke{display:none}
+@keyframes qs-smoke{from{transform:scale(.5);opacity:.9}to{transform:translate(-34px,-30px) scale(2.1);opacity:0}}
+.qs-flag{animation:qs-wave 1s ease-in-out infinite;transform-origin:6px 116px}
+@keyframes qs-wave{50%{transform:scaleX(.8) skewY(5deg)}}
+
+/* ---------- count the cows ---------- */
+.qs-hop{animation:qs-hop .38s ease-in-out infinite}
+@keyframes qs-hop{0%,100%{transform:rotate(-2deg)}50%{transform:translateY(-11px) rotate(3deg)}}
+.qs-leg{animation:qs-leg .38s ease-in-out infinite alternate}.qs-leg.k1{animation-delay:-.1s}.qs-leg.k2{animation-delay:-.38s}.qs-leg.k3{animation-delay:-.48s}
+@keyframes qs-leg{from{transform:rotate(36deg)}to{transform:rotate(-34deg)}}
+.qs .qs-pick{z-index:4;inset:auto 0 0;top:30%;display:none;grid-template-columns:repeat(6,minmax(0,5rem));gap:.6em;place-content:center;padding:.6em}
+.qs-count:is([data-at=play],[data-at=end]) .qs-pick{display:grid}
+.qs-num{height:min(6.5rem,40cqh);min-height:44px;padding:0;font:400 2.6em/1 var(--fd);border-radius:.4em}
+.qs-num.yes{background:linear-gradient(180deg,#b9ec7f,#6fbf3a);--lip:#3f7d1c;color:var(--ink)}.qs-num.no{background:linear-gradient(180deg,#ffb9a8,#ee6a55);--lip:var(--barn-d);color:var(--ink)}
+@container (max-aspect-ratio:17/10){.qs .qs-pick{grid-template-columns:repeat(3,minmax(0,5.6rem))}.qs-num{height:min(5rem,28cqh)}}
+
+/* ---------- odd one out: the animals look out of the windows of a barn, 6, then 12, then 20 ---------- */
+.qs .qs-grid{--c:3;inset:0;display:none;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.4rem;padding:.4rem;background:repeating-linear-gradient(90deg,rgba(60,12,6,.5) 0 .1rem,transparent .1rem 2.1rem),linear-gradient(180deg,#c94236,#96281d)}
+.qs-grid[data-nr="1"]{--c:4}.qs-grid[data-nr="2"]{--c:5;gap:.25rem;padding:.25rem}
+.qs-odd:is([data-at=play],[data-at=end]) .qs-grid{display:grid}
+.qs-cell{position:relative;min-width:0;min-height:0;padding:.12rem;border-radius:.6rem;background:linear-gradient(180deg,#fffaf0,#ffe6a6);box-shadow:inset 0 0 0 .12rem #fffaf0,inset 0 .3rem .5rem rgba(120,70,20,.35),0 .1rem .15rem rgba(50,10,4,.5);touch-action:none}
+.qs-cell svg{width:100%;height:100%;pointer-events:none;animation:qs-look 1.5s ease-in-out infinite alternate}.qs-cell:nth-child(3n) svg{animation-delay:-.6s}.qs-cell:nth-child(3n+1) svg{animation-delay:-1.9s}
+@keyframes qs-look{from{transform:rotate(-3deg)}to{transform:rotate(3deg) translateY(-2%)}}
+.qs-cell:disabled svg{opacity:.35;animation:none}.qs-cell.yes svg{opacity:1}.qs-cell:is(.yes,.qs-hint){background:var(--sun);box-shadow:0 0 0 .2rem #fff,0 0 0 .36rem var(--sun-d);z-index:1}.qs-cell.yes{scale:1.12}.qs-cell.qs-hint svg{animation:qs-hop .4s ease-in-out infinite}
+.qs-plus{position:absolute;inset:0;display:grid;place-items:center;font:400 1.9rem/1 var(--fd);color:var(--barn);text-shadow:0 0 .2em #fff,0 0 .2em #fff}
+@container (max-aspect-ratio:1/1){.qs .qs-grid{--c:2}.qs .qs-grid[data-nr="1"]{--c:3}.qs .qs-grid[data-nr="2"]{--c:4}}
+@container (min-aspect-ratio:16/10){.qs .qs-grid[data-nr="1"]{--c:6}.qs .qs-grid[data-nr="2"]{--c:7}}
+
+/* somebody to look at before the game starts */
+.qs-early{display:none}.qs:is([data-at=rest],[data-at=ask]) .qs-early{display:inline}

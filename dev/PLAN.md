@@ -45,3 +45,100 @@ At most 10 draw calls and 22k triangles per person on high, half the triangles o
 **farm/land.js** `makeLand({board, q}) -> {group, update(t, dt), pulse(nodeId), dispose()}`: ground, roads, all spaces, crops, trees, bushes, flowers, fences, gates, pond or ditch, distant hills, clouds, drifting birds. Everything follows `height(x,z)` and leaves `PLACES` clear.
 **farm/stage.js** the board stage; **stage.js** the lobby and scoreboard stage; **farm/ui.js**, **app.js** the logic (owner: lead, second round).
 **style.css, index.html** the look of the screens around the 3D.
+
+---
+
+# Quick games and own phones: contract (Dec 27 2026)
+
+Joey: "make it where the game can be played without mario party. just random fun quick head to head match ups like the family communication game has. rock paper scissors, fences, highest card, and other fun quick games. also add the option where we can all play on 1 screen or all log into the app."
+
+Players are grown-ups and kids, some too young to read fast. Devices: a phone or computer cast to a TV, tablets, Android phones, iPhones, and small music players with a 240 x 320 screen and no usable 3D. Everything above about art, words and code style still counts.
+
+## How a game stays the same on every phone
+The rules (`farm/core.js`, `quick/rules.js`) are exact: the same seed and the same answers give the same game in every browser (checked in Chrome's and Safari's engines). So the server never plays. It hands out a seed, numbers the answers and passes them on, and every phone plays the whole game itself. **Nothing that changes the game may use Math.random, the clock, or the size of the screen**; `G.rng` only. Pictures may use anything.
+
+## quick/rules.js, quick/ui.js, quick/turn.js, quick/skill.js
+`quick/rules.js` (owner: lead, done, tested; read it first, do not edit): `QUICK[key] = {name, how, kind, short, start, todo, move, auto, say}`. `matchup()` in `farm/core.js` runs one match and asks the screen for `intro`, `move`, `moved`, `matched`.
+
+A match: `m = {key, ids:[id,id], prize, duel, s}`. `m.s` is the live state from the rules, changed in place. Seat 0 and seat 1.
+
+**quick/ui.js** (owner: quick-turn agent) the frame around every quick game:
+```
+quickScreen(o) -> {
+  el,                         // the card (a div.fcard.qk) to put on the screen
+  intro(buttons) -> void      // before the match: both faces, "vs", the game's name and one line of how, the prize. buttons = ready-made button elements to show in the foot
+  play()                      // the match starts: m.s exists now. Builds the view
+  ask(seat, done) -> off      // this device answers for this seat: put its controls up, call done(mv) exactly once. off() takes them down again (somebody else answered, or the match was stopped): stop timers, remove listeners
+  waiting(seats)              // seats played on other phones are thinking: say "Waiting for Kinleigh" near that face, no controls
+  ready(seat)                 // that other phone has answered, the match waits for the last one: show a check mark by that face, never what they picked
+  moved(seats, moves) -> Promise   // m.s has changed: show it. Long enough to understand on a TV, never longer than 2.2 s
+  matched() -> Promise        // m.s.win is set: if m.s.flip, a coin decides first ("It's a tie. Coin flip!"); then the winner's face big, "Kinleigh wins!", the loser still smiling. About 2 s
+}
+o = { m, who:[{name,color,icon},{name,color,icon}],  // icon = picture address or null (then a colored dot with the first letter)
+      local:[bool,bool],      // which seats this device answers for
+      el, sfx, tone, reduced, fast, wait(ms) }       // el(tag,cls,text), sfx.{tick,pop,win,coin,land,undo}(), wait = a pause that belongs to this game (use it for every pause that holds the match up)
+```
+When both seats are local, `ask` is called for one seat after the other, so one phone or one TV works for everything. For `rps` with both seats local, the first pick must stay secret: a cover first ("Kinleigh picks. Dad, look away." and a button "I'm ready"), the choice leaves no mark, then the cover for the other one. The other games need no cover: turn games are open, and skill games give each seat its own seed.
+
+**A view** (in `quick/turn.js`: rps, card, fences, ttt, pig, pairs; in `quick/skill.js`: draw, taps, stop, count, odd):
+```
+export const TURN = { key: view, ... }   /   export const SKILL = { key: view, ... }
+view(o) -> { el, ask(seat, done) -> off, moved(seats, moves) -> Promise }   // built after m.s exists; draws the first state itself
+```
+- Every button that makes a move, and every Start button, has the class `qm`, so test robots can press any visible, enabled `.qm`. When `o.fast` is set, skill games start and finish by themselves within 150 ms after Start with a believable result, and pauses are 0.
+- Skill games: `ask` shows "Kinleigh's go" and Start, then 3-2-1, then the game, then `done(result)` with the whole number the rules want. Both phones do this at the same moment when the seats are on two phones, and one after the other on one screen. `moved` shows both results side by side with `QUICK[key].say(v)`, and "Same! Go again" when nobody won. Time with `performance.now()` and `event.timeStamp`, and count from the moment the picture was really on the screen (`requestAnimationFrame`).
+- Listen to `pointerdown` for speed (draw, taps, stop, odd), and make Space and Enter work too for a computer or a TV remote.
+- All pictures are drawn in code (SVG or CSS): farm things, chunky and charming like the rest. No emoji, no outside files.
+- Must fit without scrolling at 1280x720, 844x390 (phone sideways, about 330 px of height for the card), 390x844 and 240x320. Targets 44 px or more except on 240x320, where they fill what there is.
+- Must be playable by a 6-year-old who cannot read fast: big pictures, few words, whose turn it is always obvious (their face lights up in their color).
+- `quick/quick.css` (owner: quick-turn agent) and `quick/skill.css` (owner: quick-skill agent). Reuse the variables and the classes `btn`, `primary`, `dot`, `fcard` of `style.css`. Class names start with `qk-` (frame and turn games) or `qs-` (skill games).
+- Dev page `dev/quick.html?game=fences&local=11&seed=5` (owner: quick-turn agent; local=10 is a phone that plays seat 0 while a robot plays seat 1, local=00 is watching two robots). It plays the match for real through `matchup()` from `farm/core.js`, and `&bot=1` presses `.qm` buttons by itself until the match ends and then sets `window.ready = true`. `&fast=1` too.
+
+## server/ (owner: server agent): the rooms
+A Cloudflare Worker `jamboree-jam` with one Durable Object per room. Address: `https://jamboree-jam.square-sound-f327.workers.dev`. It knows nothing about the rules. Code: 4 letters, no I or O. Everything in a room is deleted after 24 hours without use. No logging of names or addresses.
+
+HTTP, JSON, open to pages from `https://jesse-dst.github.io` and from localhost, 127.0.0.1 (any port). Errors: `{error:"a sentence to show the person"}`.
+```
+POST /api/rooms            {name, seat?, watch?, v}         -> {code, key, id}          a new room, this person leads it
+POST /api/rooms/CODE/join  {name, seat?, watch?, key?, v}   -> {code, key, id, back, watch}
+GET  /api/rooms/CODE                                        -> {code, phase, players:[name], online:n, at}   at = last time anything happened
+GET  /api/rooms/CODE/ws    websocket
+```
+- `name` 1 to 10 letters after trimming and squeezing spaces, control characters taken out. `seat` = `{who, guest, look}`: who = a family character's key (letters only, up to 12) or null, guest 0-7, look = color 0-7. No two players have the same look or the same `who`; the server moves a clash to a free one (`who` becomes null). `v` = the app's version number; a join with another version than the room's gets 409 "This phone has a different version of the game. Refresh the page on every phone, then start a new room."
+- Joining with a `key` of the room: that person again (`back:true`). With the name of somebody in the room who is offline: they become that person again and the old key stops working (`back:true`). With the name of somebody online: 409 "Kinleigh is already playing. Use another name, or close the game on the other phone." During a game, a name that belongs to a player nobody owns any more gets that player back; any other new name may only watch (`watch:true`). With 8 players in the room, new people watch. At most 24 people.
+- `watch:true` = a TV or computer that only shows the game: no player of its own.
+
+Socket, client to server (JSON, up to 1,000 characters, at most 20 in a second, anything wrong is ignored):
+```
+{t:'hi', key, g, have}         first message, before anything else counts. g = the game number and have = the number up to which it holds every answer
+"ping"                         every 5 s, answered with "pong" without waking the room. Quiet for 15 s = offline
+{t:'look'}                     check again who is online (sent by a phone that has waited long for somebody)
+{t:'seat', do:'add', name, seat?}                 one more player on this device (a kid without a phone), lobby only, 8 players at most
+{t:'seat', do:'edit', id, name?, who?, guest?, look?}   own players, or any for the leader, lobby only
+{t:'seat', do:'drop', id}                         the same people. Dropping your last player leaves you watching
+{t:'set', rounds, game}        leader, lobby only. rounds 10, 15, 20 or 25; game = 'quick', 'superstars', 'jamboree' or 'smp'
+{t:'start'}                    leader, 2 players or more. New seed, game number + 1, answers cleared
+{t:'lobby'}                    leader: back to the lobby, everybody stays
+{t:'in', g, n, v}              answer number n (1 to 100000) of game g; v = any JSON up to 200 characters. The first answer for a number counts. Never from somebody who only watches, unless they lead
+{t:'show', v}                  leader: passed on to everybody else, not kept (up to 600 characters)
+{t:'kick', id}                 leader. {t:'leave'} yourself
+```
+Server to client:
+```
+{t:'room', code, v, phase:'lobby'|'play', g, seed, rounds, game, leader, members:[{id, name, online, watch}], players:[{id, by, name, who, guest, look}]}
+      sent after hi and whenever something in it changes. id = whole numbers. by = the member who plays them, null when nobody does.
+      leader = the one who made the room; while they are offline, the first of those online who has a player, and a watcher only when nobody else is there. During a game players is frozen except for by.
+{t:'log', g, list:[[n, v], ...]}     after hi: every answer after `have` (all of them when g is another game). Always sent, also when empty
+{t:'in', g, n, v}                    a new answer, to everybody, the sender too. If the number was taken, only the sender gets it, with the answer that counted
+{t:'show', v}
+{t:'gone', why:'kicked'|'closed'|'moved'}   then the socket closes with code 4001. moved = somebody took this place over from another device
+```
+A person may have several sockets open with the same key. Kicked during a game: their players stay in the game with `by:null`, and the leader plays for them.
+
+## farm/flat.js (owner: flat agent): the farm without 3D
+`createFlatStage(sameOptionsAsCreateFarmStage)` gives back every member the 3D stage in `farm/stage.js` gives back (`setPlayers, place, moveTo, setGear, setActive, setStars, setView, burst, resize, hero, react, showDice, hitDice, storm, view, focus, visitStar, signUp, rest, count, pulse, onFrame, nodeScreen, pawnScreen, tagScreen, warm, open, start, stop`), with the same meaning and about the same timing, drawn as a pretty 2D farm map on a canvas. `farm/ui.js` must work with it without knowing. For weak phones and players with a 240 x 320 screen: few pixels, no work while nothing moves.
+
+## Coming from the family's own app
+Another Worker of the family can make or join a room for somebody through a service binding, without a version number, and send them to this page with `#room=CODE&key=KEY&id=ID&from=farm` (`?flat` before the `#` when 3D is off on that device). `from` shows a "Back to our app" button, which just goes back in the browser. Nothing about that app belongs in this public project.
+
+## room.js, app.js, index.html, farm/ui.js, farm/core.js, style.css (owner: lead)

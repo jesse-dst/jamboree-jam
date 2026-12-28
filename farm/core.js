@@ -1,4 +1,5 @@
 // Farm Party: board data and rules. No DOM in here so the rules can be tested on their own.
+import { QUICK, QUICK_IDS } from '../quick/rules.js';
 // Coordinates are pixels on the family's labeled farm map (908 x 936).
 export const MAPW = 908, MAPH = 936;
 
@@ -121,15 +122,17 @@ export const RULES = {
   blue: 3, red: 3, duel: 3, walkBurn: 2.2, rideBurn: 1.4, starMaxAge: 4,
   penTrade: { CP: 4, RL: 6 },
 };
+// near: close enough to walk to from Home, so for the first two rounds there is always a star nobody needs a cart for. Home itself waits a round, or whoever goes first would just buy it.
 const STAR_SPOTS = [
-  { loc: 'H', w: 4, from: 3 }, { loc: 'CP', w: 4, from: 3 }, { loc: 'N', w: 4, from: 3 },
+  { loc: 'H', w: 4, from: 2, near: true }, { loc: 'CP', w: 4, near: true }, { loc: 'N', w: 4, near: true },
   { loc: 'FM', w: 1 }, { loc: 'Y', w: 0.5, value: 2 },
   { loc: 'RL', w: 3 }, { loc: 'C', w: 3 }, { loc: 'SH', w: 3 }, { loc: 'CL', w: 3 }, { loc: 'B', w: 3 }, { loc: 'T', w: 3 }, { loc: 'MT', w: 3 },
 ];
 const HOUSES = ['H', 'N', 'C', 'HE'];
 
 /* ---------- board ---------- */
-function lcg(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+// Whole numbers only, so every phone in a room gets exactly the same luck from the same seed.
+export function lcg(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
 export const pt = k => PTS[k];
 export function buildBoard() {
@@ -169,7 +172,7 @@ export function buildBoard() {
       n.type = type; want--;
     }
   };
-  pick('event', 0.09, 70); pick('red', 0.15, 45);
+  pick('event', 0.18, 45); pick('red', 0.15, 45);
   return { nodes, byKey, roads };
 }
 
@@ -205,10 +208,11 @@ export function arrows(G, p, edges) {
 }
 
 /* ---------- game ---------- */
-export function createGame({ players, rounds = 10, rng = Math.random, board = buildBoard() }) {
+// mini: 'quick' = the built-in head to head games, 'mario' = Mario Party on the Switch, or Flip 7.
+export function createGame({ players, rounds = 10, rng = Math.random, board = buildBoard(), mini = 'mario' }) {
   const home = board.byKey.H.id;
   const G = {
-    board, rng, rounds, round: 1, turn: 0, over: false, order: [], stars: [], lastMini: null,
+    board, rng, rounds, mini, round: 1, turn: 0, over: false, order: [], stars: [], lastMini: null, deck: [], vs: {}, lastPair: null,
     players: players.map(p => ({
       id: p.id, name: p.name, node: home, prev: null, coins: RULES.startCoins, stars: 0, energy: 100, snacks: RULES.startSnacks,
       vehicle: null, tractor: false, truck: false, ally: null, fieldFrom: null,
@@ -227,7 +231,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function placeStar(G, replace) {
   const taken = G.stars.filter(s => s !== replace).map(s => s.loc);
-  const opts = STAR_SPOTS.filter(s => !taken.includes(s.loc) && (!replace || s.loc !== replace.loc) && (s.from || 1) <= G.round);
+  const near = l => STAR_SPOTS.some(s => s.loc === l && s.near), close = G.round < 3 && !taken.some(near);
+  const opts = STAR_SPOTS.filter(s => !taken.includes(s.loc) && (!replace || s.loc !== replace.loc) && (s.from || 1) <= G.round && (!close || s.near));
   let t = G.rng() * opts.reduce((s, o) => s + o.w, 0), pick = opts[opts.length - 1];
   for (const o of opts) { t -= o.w; if (t <= 0) { pick = o; break; } }
   const star = { loc: pick.loc, value: pick.value || 1, age: 0 };
@@ -313,7 +318,8 @@ export async function takeTurn(G, host) {
   G.turn++;
   if (G.turn >= G.order.length) {
     G.turn = 0;
-    await host.minigame(G);
+    if (G.mini === 'quick') { const prize = miniPrize(G), w = await matchup(G, host, { prize }); award(G, [w], prize); await host.won(w, prize); }
+    else { const prize = miniPrize(G), w = await host.minigame(G); if (w != null) { award(G, [w], prize); await host.won(w, prize); } }
     G.round++;
     if (G.round > G.rounds) { G.over = true; host.sync(); return; }
     for (const s of G.stars.slice()) {
@@ -458,9 +464,9 @@ async function land(G, host, p, start, dear) {
   const there = G.players.filter(q => q !== p && q.node === p.node);
   if (!there.length) return;
   const q = there[ri(G, there.length)];
-  const win = G.rng() < 0.5 ? p : q, lose = win === p ? q : p;
+  const quick = G.mini === 'quick', win = quick ? player(G, await matchup(G, host, { ids: [p.id, q.id], prize: RULES.duel, duel: true })) : G.rng() < 0.5 ? p : q, lose = win === p ? q : p;
   const c = Math.min(RULES.duel, lose.coins); lose.coins -= c; win.coins += c;
-  await host.duel(p, q, win, c);
+  await host.duel(p, q, win, c, quick);
   const back = lose.prev != null && B.nodes[lose.node].nb.some(e => e.to === lose.prev) ? lose.prev
     : (B.nodes[lose.node].nb.find(e => canUse(lose, e.road)) || B.nodes[lose.node].nb[0]).to;
   const fromNode = lose.node; lose.node = back; lose.prev = null; lose.fieldFrom = null;
@@ -482,3 +488,32 @@ export function pickMini(G, allow = { mario: true, flip7: true }) {
 // Coins for mini-game winners. Doubles in the last 3 rounds.
 export const miniPrize = G => 10 * (doubled(G) ? 2 : 1);
 export function award(G, ids, coins) { ids.forEach(id => { const p = player(G, id); if (p) gain(p, coins); }); }
+
+/* ---------- quick head to head games ---------- */
+// The next game: nothing comes back until all of them have been played. A duel in the middle of a turn takes a short one.
+export function nextQuick(G, duel) {
+  const ok = k => !duel || QUICK[k].short;
+  if (!G.deck.some(ok)) { G.deck = QUICK_IDS.slice(); for (let i = G.deck.length - 1; i > 0; i--) { const j = ri(G, i + 1); [G.deck[i], G.deck[j]] = [G.deck[j], G.deck[i]]; } }
+  return G.deck.splice(G.deck.findIndex(ok), 1)[0];
+}
+// Who plays: the two who have played the least, and not the same two again.
+export function nextPair(G, not = G.lastPair) {
+  let best = null, low = Infinity; const n = id => G.vs[id] || 0;
+  G.players.forEach((a, i) => G.players.slice(i + 1).forEach(b => {
+    const cost = (n(a.id) + n(b.id)) * 10 + (not?.includes(a.id) && not.includes(b.id) ? 100 : 0) + G.rng() * 9; if (cost < low) { low = cost; best = [a.id, b.id]; }
+  }));
+  return best;
+}
+// One match from start to end; gives back the winner's id. The screen shows m and asks for moves: m.s is the state of the game in quick/rules.js, m.ids[seat] who plays.
+export async function matchup(G, host, { ids, prize, duel = false, key }) {
+  const m = { key: key || nextQuick(G, duel), ids: ids || nextPair(G), prize, duel, s: null };
+  for (;;) { const a = await host.intro(m); if (a === 'game') m.key = nextQuick(G, duel); else if (a === 'who' && !ids) m.ids = nextPair(G, m.ids); else break; }
+  const g = QUICK[m.key]; m.s = g.start(G.rng, duel);
+  while (m.s.win == null) {
+    const seats = g.todo(m.s), mv = await host.move(m, seats); // both answers are in before either counts
+    seats.forEach((seat, i) => { if (!g.move(m.s, seat, mv[i], G.rng)) g.move(m.s, seat, g.auto(m.s, seat, G.rng), G.rng); });
+    await host.moved(m, seats, mv);
+  }
+  if (!duel) { for (const id of m.ids) G.vs[id] = (G.vs[id] || 0) + 1; G.lastPair = m.ids; }
+  await host.matched(m); return m.ids[m.s.win];
+}

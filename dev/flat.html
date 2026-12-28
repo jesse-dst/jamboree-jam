@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The farm without 3D</title><link rel="icon" href="data:,"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css">
+<style>#log{position:absolute;left:0;bottom:0;padding:.1rem .5rem;background:#fff6df;font-weight:600}.at{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:var(--c)}</style>
+<div class="fboard" id="host" style="--fl:0rem;--fr:0rem;--ft:0rem;--fb:1.6rem"><canvas id="fgl"></canvas><div class="flabels" id="labels"></div><div class="farrows" id="marks"></div></div><div id="log"></div>
+<script type="module">
+// Plays a real random game with the rules of farm/core.js on farm/flat.js, without farm/ui.js. ?n=6 players, ?seed=3, ?fast, ?rounds=3, ?map = whole-farm view.
+// ?until=direction:3 holds still at the third fork (any name from the host below) and then sets window.ready; without it that is at the end of the game. ?gear=canam,ryder gives everybody that. ?used=1 hands over a canvas that 3D has used.
+// At a fork a white dot marks each next space, a red one the feet and a blue one the top of the player.
+import { buildBoard, createGame, rollOrder, takeTurn, arrows, lcg } from '../farm/core.js';
+import { createFlatStage } from '../farm/flat.js';
+const P = new URLSearchParams(location.search), $ = s => document.querySelector(s), fast = P.has('fast'), wait = ms => new Promise(r => setTimeout(r, fast ? 5 : ms)), rng = lcg(+(P.get('seed') || 3)), [stop, times] = (P.get('until') || 'end:1').split(':');
+const board = buildBoard(), players = ['Dad', 'Mom', 'Ky', 'Kinleigh', 'Haizley', 'Charley', 'Gus', 'Wren'].slice(0, +(P.get('n') || 6)).map((name, id) => ({ id, name, icon: null, person: null, color: ['#2fb4ff', '#2fd08c', '#9b5cf6', '#ff7a3d', '#d77cf5', '#ff4fa0', '#f2b705', '#e0463c'][id] }));
+if (P.has('used')) $('#fgl').getContext('webgl');
+const t0 = performance.now(), stage = await createFlatStage({ canvas: $('#fgl'), host: $('#host'), labels: $('#labels'), board, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches }), built = performance.now() - t0;
+const G = createGame({ players, rounds: +(P.get('rounds') || 5), rng, board }), gear = (P.get('gear') || '').split(','), pick = l => l[Math.floor(rng() * l.length)], seen = {}, marks = [];
+const ride = p => { const n = board.nodes[p.node], all = r => !n.key && n.nb.every(e => e.road === r); return all('field') ? 'tractor' : all('truck') ? 'truck' : p.vehicle; };
+const sync = () => { for (const p of G.players) stage.setGear(p.id, ride(p) || gear[0] || null, p.ally?.key || gear[1] || null); stage.setStars(G.stars); };
+stage.onFrame(() => { for (const m of marks) { const s = m.at(); m.el.style.transform = `translate(${s.x}px,${s.y}px)`; } });
+const mark = (c, at) => { const el = document.createElement('i'); el.className = 'at'; el.style.setProperty('--c', c); $('#marks').append(el); marks.push({ el, at }); };
+const H = {
+  sync, note: () => wait(400), order: () => wait(200), minigame: () => wait(200), round: () => wait(300),
+  async ready(p, dice) { stage.setActive(p.id); stage.focus(); sync(); stage.hero(p.id); stage.showDice(p.id, dice); stage.react(p.id, 'wave'); await wait(1500); },
+  async rolled(p, dice, n) { await stage.hitDice(p.id, dice.map(d => d.value), () => {}); stage.count(p.id, n); await wait(300); },
+  async direction(p, ways) { stage.focus(); for (const w of ways) mark('#fff', () => stage.nodeScreen(w.to)); mark('#e0352b', () => stage.pawnScreen(p.id)); mark('#2473ff', () => stage.tagScreen(p.id)); await wait(500); if (window.ready === false) return; for (const m of marks.splice(0)) m.el.remove(); return pick(ways).to; },
+  async step(p, from, to, left) { sync(); await stage.moveTo(p.id, to, p.vehicle ? 190 : 300); stage.count(p.id, left || null); },
+  async choose(p, q) { await wait(300); return pick(q.options).id; },
+  async starBought(p) { sync(); stage.hero(p.id); stage.react(p.id, 'cheer'); stage.burst(p.id, 'star', 60); await wait(1500); },
+  async starMoved(s) { stage.setStars(G.stars); await stage.visitStar(s.loc, 1700); stage.focus(); },
+  async event(p, title, text, kind) { stage.pulse(p.node); stage.react(p.id, kind === 'good' ? 'cheer' : 'dizzy'); if (kind === 'storm') await stage.storm(2600); else await wait(900); },
+  async teleport(list) { stage.focus(); await Promise.all(list.map(q => stage.moveTo(q.id, q.node, 850, true))); await wait(300); },
+  async space(p, kind) { stage.pulse(p.node); stage.react(p.id, kind === 'red' ? 'sad' : 'cheer'); stage.burst(p.id, kind === 'red' ? 'bad' : 'coin', 12); await wait(900); },
+  async duel(p, q, w) { stage.react(w.id, 'cheer'); await wait(900); },
+};
+const host = {}; for (const k in H) host[k] = async (...a) => { $('#log').textContent = `Round ${G.round}, ${k}`; seen[k] = (seen[k] || 0) + 1; const v = k === stop && seen[k] === +times ? null : H[k](...a); if (v) return v; window.ready = false; H[k](...a); setTimeout(() => { window.ready = true; }, 900); return new Promise(() => {}); };
+host.sync = sync; stage.setPlayers(players); for (const p of G.players) stage.place(p.id, p.node); if (P.has('map')) stage.setView('map'); stage.setActive(0); sync(); const t1 = performance.now(); await stage.warm(); window.info = { built: Math.round(built), warm: Math.round(performance.now() - t1), tiles: stage._debug.tiles.size }; stage.start(); stage.open();
+window.stage = stage; window.G = G; await wait(1500); await rollOrder(G, host); while (!G.over) await takeTurn(G, host);
+window.ready = true;
+</script>

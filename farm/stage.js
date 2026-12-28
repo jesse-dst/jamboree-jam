@@ -5,10 +5,9 @@ import { makeCritter } from '../critters.js';
 import { makeRide } from '../rides.js';
 import { makeProp, makeSign, makeStar } from '../props.js';
 import { LOCS } from './core.js';
-import { K, EDGE, PLACES, world, height } from './map.js';
+import { K, EDGE, PLACES, world, height, ROAD } from './map.js';
 import { landJob, STAND } from './land.js';
 
-export const ROAD = { walk: '#4fb4ff', pen: '#4fb4ff', drive: '#ffd23f', field: '#35c964', truck: '#ff8a3d' };
 const CODES = { FM: 'F', RL: 'R&L', HE: 'HEHE', BARN: 'Hay' };
 const FAST = new URLSearchParams(location.search).has('fast'); // test flag: nobody is watching, so nothing waits
 const FOV = 30, angle = a => Math.atan2(Math.sin(a), Math.cos(a));

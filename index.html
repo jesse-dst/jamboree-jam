@@ -5,33 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#a82c22">
 <title>Jamboree Jam: Farm Party Board</title>
-<meta name="claude:search" content="A sunny 3D farm party board game and scoreboard for 5 to 8 players who take turns playing Mario Party on a Switch. Roll wooden dice around the family farm, collect gold barn stars and coins, and play a mini-game after every round. It picks which four people play and the exact mini-game from Superstars, Jamboree or Super Mario Party, then you tap the winner. Built for casting a phone to a TV.">
-<meta name="description" content="Roll around a sunny 3D farm, collect barn stars and coins, and play a party mini-game every round. For 5 to 8 players on one phone or TV.">
+<meta name="claude:search" content="A sunny 3D farm party board game for 2 to 8 players, on one screen or with everybody on their own phone. Roll wooden dice around the family farm, collect gold barn stars and coins, and play a quick head to head game after every round: rock paper scissors, fences, highest card and more. Or play Mario Party on a Switch and let it pick who plays and keep score.">
+<meta name="description" content="Roll around a sunny 3D farm, collect barn stars and coins, and play a quick game every round. For 2 to 8 players on one screen or everybody's own phone.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='%23c2362b'/%3E%3Cpath d='M8.5 1v30M16 1v30M23.5 1v30' stroke='%237d1b13' stroke-opacity='.55' stroke-width='1'/%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='none' stroke='%23fff6df' stroke-width='1.6'/%3E%3Cpath d='M16,5L18.9,12.8L27.2,13.2L20.7,18.3L22.9,26.3L16,21.7L9.1,26.3L11.3,18.3L4.8,13.2L13.1,12.8z' fill='%237a4406' stroke='%237a4406' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M16 16.8L16,5L13.1,12.8z' fill='%23ffe68a' stroke='%23ffe68a' stroke-width='.2'/%3E%3Cpath d='M16 16.8L16,5L18.9,12.8z' fill='%23d98d12' stroke='%23d98d12' stroke-width='.2'/%3E%3Cpath d='M16 16.8L27.2,13.2L18.9,12.8z' fill='%23ffcf48' stroke='%23ffcf48' stroke-width='.2'/%3E%3Cpath d='M16 16.8L27.2,13.2L20.7,18.3z' fill='%23b56d08' stroke='%23b56d08' stroke-width='.2'/%3E%3Cpath d='M16 16.8L22.9,26.3L20.7,18.3z' fill='%23b56d08' stroke='%23b56d08' stroke-width='.2'/%3E%3Cpath d='M16 16.8L22.9,26.3L16,21.7z' fill='%23d98d12' stroke='%23d98d12' stroke-width='.2'/%3E%3Cpath d='M16 16.8L9.1,26.3L16,21.7z' fill='%23b56d08' stroke='%23b56d08' stroke-width='.2'/%3E%3Cpath d='M16 16.8L9.1,26.3L11.3,18.3z' fill='%23ffe68a' stroke='%23ffe68a' stroke-width='.2'/%3E%3Cpath d='M16 16.8L4.8,13.2L11.3,18.3z' fill='%23f3b127' stroke='%23f3b127' stroke-width='.2'/%3E%3Cpath d='M16 16.8L4.8,13.2L13.1,12.8z' fill='%23ffe68a' stroke='%23ffe68a' stroke-width='.2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="quick/quick.css?v=53">
+<link rel="stylesheet" href="quick/skill.css?v=53">
 <!-- gives every script the same version number, so a browser never mixes old and new ones after an update -->
-<script type="importmap">{ "imports": { "./toon.js": "./toon.js?v=52", "./cast.js": "./cast.js?v=52", "./minigames.js": "./minigames.js?v=52", "./avatar.js": "./avatar.js?v=52", "./family.js": "./family.js?v=52", "./critters.js": "./critters.js?v=52", "./props.js": "./props.js?v=52", "./rides.js": "./rides.js?v=52", "./farm/core.js": "./farm/core.js?v=52", "./farm/map.js": "./farm/map.js?v=52", "./farm/land.js": "./farm/land.js?v=52", "./farm/stage.js": "./farm/stage.js?v=52" } }</script>
+<script type="importmap">{ "imports": { "./toon.js": "./toon.js?v=53", "./cast.js": "./cast.js?v=53", "./minigames.js": "./minigames.js?v=53", "./avatar.js": "./avatar.js?v=53", "./family.js": "./family.js?v=53", "./critters.js": "./critters.js?v=53", "./props.js": "./props.js?v=53", "./rides.js": "./rides.js?v=53", "./farm/core.js": "./farm/core.js?v=53", "./farm/map.js": "./farm/map.js?v=53", "./farm/land.js": "./farm/land.js?v=53", "./farm/stage.js": "./farm/stage.js?v=53", "./farm/flat.js": "./farm/flat.js?v=53", "./room.js": "./room.js?v=53", "./lobby.js": "./lobby.js?v=53", "./quick/rules.js": "./quick/rules.js?v=53", "./quick/play.js": "./quick/play.js?v=53", "./quick/ui.js": "./quick/ui.js?v=53", "./quick/turn.js": "./quick/turn.js?v=53", "./quick/skill.js": "./quick/skill.js?v=53" } }</script>
 <!-- fetch every script at once instead of one after the other; the addresses must match the imports exactly -->
-<link rel="modulepreload" href="app.js?v=52">
-<link rel="modulepreload" href="toon.js?v=52">
-<link rel="modulepreload" href="cast.js?v=52">
-<link rel="modulepreload" href="minigames.js?v=52">
-<link rel="modulepreload" href="avatar.js?v=52">
-<link rel="modulepreload" href="family.js?v=52">
+<link rel="modulepreload" href="app.js?v=53">
+<link rel="modulepreload" href="toon.js?v=53">
+<link rel="modulepreload" href="cast.js?v=53">
+<link rel="modulepreload" href="minigames.js?v=53">
+<link rel="modulepreload" href="avatar.js?v=53">
+<link rel="modulepreload" href="family.js?v=53">
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
-<link rel="modulepreload" href="stage.js?v=52">
-<link rel="modulepreload" href="props.js?v=52">
-<link rel="modulepreload" href="critters.js?v=52">
-<link rel="modulepreload" href="farm/ui.js?v=52">
-<link rel="modulepreload" href="farm/core.js?v=52">
-<link rel="modulepreload" href="farm/stage.js?v=52">
-<link rel="modulepreload" href="farm/map.js?v=52">
-<link rel="modulepreload" href="farm/land.js?v=52">
-<link rel="modulepreload" href="rides.js?v=52">
+<link rel="modulepreload" href="stage.js?v=53">
+<link rel="modulepreload" href="props.js?v=53">
+<link rel="modulepreload" href="critters.js?v=53">
+<link rel="modulepreload" href="farm/ui.js?v=53">
+<link rel="modulepreload" href="farm/core.js?v=53">
+<link rel="modulepreload" href="farm/stage.js?v=53">
+<link rel="modulepreload" href="farm/map.js?v=53">
+<link rel="modulepreload" href="farm/land.js?v=53">
+<link rel="modulepreload" href="rides.js?v=53">
+<link rel="modulepreload" href="room.js?v=53">
+<link rel="modulepreload" href="lobby.js?v=53">
+<link rel="modulepreload" href="quick/rules.js?v=53">
+<link rel="modulepreload" href="quick/play.js?v=53">
+<link rel="modulepreload" href="quick/ui.js?v=53">
+<link rel="modulepreload" href="quick/turn.js?v=53">
+<link rel="modulepreload" href="quick/skill.js?v=53">
 </head>
 <body>
 <div class="app" id="app" data-phase="setup">
@@ -49,6 +58,7 @@
     </div>
     <div class="tools">
       <button class="ib play-only" id="btnResults" data-i="trophy" aria-label="Final results" title="Final results"></button>
+      <button class="ib play-only" id="btnRoom" data-i="users" aria-label="Room" title="Room"></button>
       <button class="ib play-only" id="btnPlayers" data-i="users" aria-label="Players and scores" title="Players and scores"></button>
       <button class="ib" id="btnSound" data-i="sound" aria-label="Sound on" aria-pressed="true" title="Sound"></button>
       <button class="ib play-only" id="btnNew" data-i="restart" aria-label="New game" title="New game"></button>
@@ -58,6 +68,20 @@
   <main class="mid">
     <section class="setup" id="setupPanel" aria-label="Game setup">
       <div class="poster">
+        <div class="srow wide" id="rowOn">
+          <div class="seg" id="setupOn" role="group" aria-label="Where to play">
+            <button type="button" data-on="one">One screen</button>
+            <button type="button" data-on="phones">Everybody's phone</button>
+          </div>
+        </div>
+        <div class="join" id="joinBox" hidden>
+          <button type="button" class="btn primary" id="joinBack" hidden>Get back in</button>
+          <p class="jt">Who are you?</p>
+          <div class="jwhos" id="joinWho"></div>
+          <input id="joinName" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Your name" aria-label="Your name" hidden>
+          <div class="jrow"><input id="joinCode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code, 4 letters"><button type="button" class="btn" id="joinGo">Join</button><span>or</span><button type="button" class="btn primary" id="joinNew">Start a room</button></div>
+        </div>
+        <div class="rbar" id="roomBar" hidden><span>Room</span><b id="roomCode"></b><button type="button" class="btn sm" id="roomShow">Invite</button></div>
         <div class="pgrid" id="setupRoster"></div>
         <div class="srow">
           <div class="seg" id="setupPlay" role="group" aria-label="What to play">
@@ -75,6 +99,7 @@
         </div>
         <div class="srow wide">
           <div class="seg lab" id="setupGames" role="group" aria-label="Which game" data-lab="Mini-games">
+            <button type="button" data-game="quick">Quick games</button>
             <button type="button" data-game="superstars">Superstars</button>
             <button type="button" data-game="jamboree">Jamboree</button>
             <button type="button" data-game="smp">Mario Party</button>
@@ -91,6 +116,7 @@
       <div class="flat" id="flat"></div>
       <div class="coin2d" id="coin2d" hidden><div class="c2" id="c2"><div class="c2f h"><span>&#9733;</span><small>HEADS</small></div><div class="c2f t"><span>&#9670;</span><small>TAILS</small></div></div></div>
       <button class="btn primary startbtn" id="btnStart" data-i="play">Start the game</button>
+      <div class="fover" id="qOver" hidden></div>
       <div class="coinmsg" id="coinMsg" aria-live="polite"></div>
       <div class="banner" id="banner" aria-hidden="true"></div>
       <div class="toast" id="toast" role="status"></div>
@@ -135,6 +161,7 @@
     <button class="btn" id="btnShuffle" data-i="shuffle">Reshuffle</button>
     <button class="btn" id="btnUndo" data-i="undo">Undo</button>
     <button class="btn" id="btnCoin" data-i="coin"><span id="coinTxt">Coin flip</span></button>
+    <button class="btn primary" id="btnMatch" data-i="play" hidden>Play</button>
     <button class="btn primary" id="btnNext" data-i="next">Next round</button>
   </footer>
 
@@ -148,6 +175,7 @@
     <button class="btn" id="coinClose">Done</button>
   </footer>
 
+  <div class="noline" id="noLine" role="status" hidden>No connection. Trying again.</div>
   <div class="rotate">Turn your phone sideways for the best view</div>
 </div>
 
@@ -188,6 +216,22 @@
   </div>
 </dialog>
 
+<dialog id="dlgRoom" aria-labelledby="dlgRoomT">
+  <div class="dlg">
+    <div class="dhead"><h2 id="dlgRoomT">Room</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
+    <div class="droom dscroll"><div class="dqr" id="roomQr"></div><div><p class="dtext">Scan this, or open <b id="roomLink"></b></p><ul class="rlist" id="roomList"></ul></div></div>
+    <div class="dfoot"><button class="btn" id="roomLeave">Leave the room</button><button class="btn" id="roomBack" hidden>Back to our app</button><button class="btn" id="roomShare" hidden>Send the link</button><button class="btn primary" data-close>Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgSure" aria-labelledby="dlgSureT">
+  <div class="dlg small">
+    <div class="dhead"><h2 id="dlgSureT"></h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
+    <p class="dtext" id="sureText"></p>
+    <div class="dfoot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="sureYes"></button></div>
+  </div>
+</dialog>
+
 <dialog id="dlgNew" aria-labelledby="dlgNewT">
   <div class="dlg small">
     <div class="dhead"><h2 id="dlgNewT">Start a new game?</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
@@ -196,6 +240,7 @@
   </div>
 </dialog>
 
-<script type="module" src="app.js?v=52"></script>
+<script src="vendor/qrcode.min.js" defer></script>
+<script type="module" src="app.js?v=53"></script>
 </body>
 </html>

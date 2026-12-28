@@ -1,6 +1,7 @@
 // Where everything on the family's farm sits in 3D. The camera always looks toward -Z, so +X is screen right and +Z comes toward you.
 // The labeled farm map is turned so the long side fills a wide screen: map "down" is screen right, map "right" is into the screen.
 import { MAPW, MAPH } from './core.js';
+export const ROAD = { walk: '#4fb4ff', pen: '#4fb4ff', drive: '#ffd23f', field: '#35c964', truck: '#ff8a3d' };
 export const K = 0.14; // board units per map pixel
 export const wx = (mx, my) => (my - MAPH / 2) * K, wz = (mx, my) => (MAPW / 2 - mx) * K;
 export const world = (mx, my) => [wx(mx, my), wz(mx, my)];

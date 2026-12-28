@@ -1,7 +1,8 @@
 // Farm Party: screens around the 3D board. Runs the rules in core.js and shows every step.
-import { buildBoard, createGame, rollOrder, takeTurn, current, standings, doubled, pickMini, miniPrize, award, player, needFor, placeName, LOCS, VEHICLES, ALLIES, RULES } from './core.js';
-import { createFarmStage, ROAD } from './stage.js';
+import { buildBoard, createGame, rollOrder, takeTurn, current, standings, doubled, pickMini, miniPrize, player, needFor, placeName, lcg, LOCS, VEHICLES, ALLIES, RULES } from './core.js';
+import { ROAD } from './map.js';
 import { LOOKS, portrait } from '../cast.js';
+import { quickHost } from '../quick/play.js';
 
 const STAR = '<svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>';
 const BOLT = '<svg class="ic bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
@@ -12,18 +13,40 @@ const FAST = new URLSearchParams(location.search).has('fast'); // for tests: no 
 const hang = new Promise(() => {});
 // Little faces for the three calves (each with its own ear tag color) and Ryder the dog. The other helpers are people and use their own picture.
 const CALF = { shadow: '#ffd21f', sprout: '#7be06a', stormy: '#79c4ff' }, face = svg => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="#bfe6fa" d="M0 0h40v40H0z"/>${svg}</svg>`)}`;
+const person = key => { try { return portrait(LOOKS[key], 96, '#bfe6fa'); } catch (_) { return face(`<text x="20" y="29" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="26" fill="#3b1f0e">${ALLIES[key].name[0]}</text>`); } }; // no 3D here: a letter
 const helperPic = key => (key === 'ryder' ? face('<path d="M12 12C9 5 5 5 2 8c0 6 3 9 7 11zM28 12c3-7 7-7 10-4 0 6-3 9-7 11z" fill="#1b1a1f"/><path d="M10 27c-2 5 0 10 3 13h14c3-3 5-8 3-13z" fill="#fffaf0"/><path d="M20 6c8 0 12 6 11 13-1 7-5 12-11 12S10 26 9 19C8 12 12 6 20 6z" fill="#2b292f"/><path d="M20 6c3 0 3 6 4 11 1 3 4 5 4 9 0 5-4 7-8 7s-8-2-8-7c0-4 3-6 4-9 1-5 1-11 4-11z" fill="#fffaf0"/><g fill="#d98a35"><circle cx="13.8" cy="18" r="2.7"/><circle cx="26.2" cy="18" r="2.7"/></g><g fill="#14100f"><circle cx="13.8" cy="18" r="1.5"/><circle cx="26.2" cy="18" r="1.5"/><ellipse cx="20" cy="25" rx="3.4" ry="2.5"/></g>')
-  : CALF[key] ? face(`<path d="M11 13C5 9 2 13 3 17c3 3 7 2 9 0zM29 13c6-4 9 0 8 4-3 3-7 2-9 0zM20 7c8 0 11 6 10 13-1 8-4 14-10 14S11 28 10 20C9 13 12 7 20 7z" fill="#2a272d"/><path d="M3 14l6 1-1 7-6-1z" fill="${CALF[key]}"/><ellipse cx="20" cy="28" rx="8.5" ry="6.5" fill="#45404a"/><g fill="#141216"><circle cx="16.5" cy="28" r="1.5"/><circle cx="23.5" cy="28" r="1.5"/></g><g fill="#fff"><circle cx="14" cy="18" r="2.9"/><circle cx="26" cy="18" r="2.9"/></g><g fill="#16233f"><circle cx="14.3" cy="18.3" r="2"/><circle cx="25.7" cy="18.3" r="2"/></g>`) : portrait(LOOKS[key], 96, '#bfe6fa'));
+  : CALF[key] ? face(`<path d="M11 13C5 9 2 13 3 17c3 3 7 2 9 0zM29 13c6-4 9 0 8 4-3 3-7 2-9 0zM20 7c8 0 11 6 10 13-1 8-4 14-10 14S11 28 10 20C9 13 12 7 20 7z" fill="#2a272d"/><path d="M3 14l6 1-1 7-6-1z" fill="${CALF[key]}"/><ellipse cx="20" cy="28" rx="8.5" ry="6.5" fill="#45404a"/><g fill="#141216"><circle cx="16.5" cy="28" r="1.5"/><circle cx="23.5" cy="28" r="1.5"/></g><g fill="#fff"><circle cx="14" cy="18" r="2.9"/><circle cx="26" cy="18" r="2.9"/></g><g fill="#16233f"><circle cx="14.3" cy="18.3" r="2"/><circle cx="25.7" cy="18.3" r="2"/></g>`) : person(key));
 
 export async function createFarm(api) {
-  const { $, el, sfx, reduced } = api, board = buildBoard();
-  const stage = await createFarmStage({ canvas: $('#fgl'), host: $('#fBoard'), labels: $('#fLabels'), board, reduced });
+  const { $, el, sfx, reduced } = api, board = buildBoard(), at = { canvas: $('#fgl'), host: $('#fBoard'), labels: $('#fLabels'), board, reduced };
+  const flat = async err => { if (err) console.warn('No 3D farm here, using the map:', err.message); return (await import('./flat.js')).createFlatStage({ ...at, canvas: $('#fgl') }); };
+  const stage = api.flat() ? await flat() : await import('./stage.js').then(m => m.createFarmStage(at)).catch(flat);
   const meta = new Map();
   let G = null, tok = 0, arrow = null, keyFn = null, rem = 16, area = null, shown = null, movedAt = 0, signT = 0, taught = false;
+  let net = null; // the room, when everybody is on their own phone (room.js)
+  const open = new Set(); // questions nobody has answered yet
+  let kept = null; // the mini-game that was picked for this round: whoever leads next goes on with it, and every phone keeps showing it
   // Every wait belongs to the game it started in: after New game, a step of the old game never wakes up again.
   const mine = async p => { const my = tok, v = await p; if (my !== tok) await hang; return v; };
   const wait = ms => mine(new Promise(r => setTimeout(r, FAST ? Math.min(ms, 20) : ms)));
   const tone = api.tone || sfx.pop;
+  // Asks one or more players at the same moment. put(i, done) shows the buttons for ids[i] and may give back a function that takes them away again.
+  // On one screen they answer one after the other. In a room every question has a number, the buttons show only on the phone of the player (or the leader's,
+  // while that phone is away), and everybody goes on with the answer that comes back from the room. idle(waiting, done) says who the others wait for.
+  function questions(ids, put, idle = () => {}) {
+    let up = -1, off = null, nag = 0; const said = new Set(), hide = () => { const f = off; up = -1; off = null; f?.(); }, q = { look() {}, stop() { clearInterval(nag); open.delete(q); hide(); } }; open.add(q);
+    const show = (i, done) => { up = i; const f = put(i, v => { if (up !== i) return; up = -1; off = null; done(v); }); if (up === i) off = f || null; };
+    if (!net) return (async () => { const out = []; for (const i of ids.keys()) out.push(await new Promise(res => show(i, res))); q.stop(); return out; })();
+    const ns = ids.map(() => net.next()), has = i => net.got(ns[i]) !== undefined;
+    q.look = () => {
+      const next = ids.findIndex((id, i) => !has(i) && !said.has(i) && net.may(id));
+      if (next !== up) { hide(); if (next >= 0) { if (ids[next] != null && !net.owns(ids[next])) toast(`${name(ids[next])} is away. You play for them.`, 'info', ids[next]); show(next, v => { said.add(next); net.answer(ns[next], v); q.look(); }); } }
+      const list = [...ids.keys()]; idle(list.filter(i => !has(i) && !said.has(i) && i !== up), list.filter(i => has(i) || said.has(i)));
+    };
+    q.look(); nag = setInterval(() => net?.send({ t: 'look' }), 7000); // is the phone everybody waits for still there?
+    return Promise.all(ns.map(n => net.when(n).then(v => { if (open.has(q)) q.look(); return v; }))).then(out => { q.stop(); return out; });
+  }
+  const ask = (id, put, idle) => questions([id], (i, done) => put(done), idle).then(l => l[0]);
   const btn = (txt, cls = '') => { const b = el('button', 'btn ' + cls, txt); b.type = 'button'; return b; };
   const dot = id => { const d = el('i', 'dot'), q = meta.get(id); d.style.setProperty('--c', q.color); if (q.icon) { d.style.backgroundImage = `url(${q.icon})`; d.classList.add('ph'); } return d; };
   const name = id => player(G, id).name, rnd = n => Math.floor(Math.random() * n);
@@ -122,12 +145,12 @@ export async function createFarm(api) {
   }
   const chip = (id, cls = '') => { const b = el('button', 'mgp ' + cls); b.type = 'button'; b.dataset.id = id; b.append(dot(id), el('span', '', name(id))); return b; };
   // A tie: two at a time flip for it and the winner stays on, until one is left. text = the line that says who has which side.
-  function flipOff(ids, text) {
-    const q = ids.slice().sort(() => Math.random() - 0.5), row = el('div', 'mgps all'), line = el('div', 'mgr'), cn = coin(true), flip = btn('Flip', 'primary sm');
+  function flipOff(ids, text, rng = Math.random) {
+    const q = ids.slice(); for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } const falls = q.slice(1).map(() => rng() < 0.5), row = el('div', 'mgps all'), line = el('div', 'mgr'), cn = coin(true), flip = btn('Flip', 'primary sm');
     const chips = new Map(q.map(id => [id, chip(id)])); for (const c of chips.values()) { c.disabled = true; row.append(c); } line.append(cn.el, flip);
-    const next = () => { for (const [id, c] of chips) { c.classList.toggle('h', id === q[0]); c.classList.toggle('t', id === q[1]); } text.textContent = `${name(q[0])} is heads, ${name(q[1])} is tails.`; };
+    const next = () => { if (net) setTimeout(() => { if (flip.isConnected) flip.click(); }, 1600); for (const [id, c] of chips) { c.classList.toggle('h', id === q[0]); c.classList.toggle('t', id === q[1]); } text.textContent = `${name(q[0])} is heads, ${name(q[1])} is tails.`; };
     const won = new Promise(res => flip.addEventListener('click', async () => {
-      flip.disabled = true; const heads = Math.random() < 0.5, [a, b] = q.splice(0, 2), w = heads ? a : b;
+      flip.disabled = true; const heads = falls.pop(), [a, b] = q.splice(0, 2), w = heads ? a : b;
       await cn.flip(heads); if (!row.isConnected) return; chips.get(heads ? b : a).classList.add('out'); q.push(w);
       if (q.length > 1) { flip.disabled = false; sfx.pop(); next(); return; }
       flip.remove(); chips.get(w).classList.remove('h', 't'); chips.get(w).classList.add('win'); text.textContent = `${name(w)} wins the coin flip`; sfx.win(); res(w);
@@ -158,8 +181,11 @@ export async function createFarm(api) {
       api.status(null, `${p.name}'s turn`);
       const f = 392 * 2 ** (G.players.indexOf(p) / 6); tone(f, 0, 0.13, 'triangle', 0.13); tone(f * 1.335, 0.12, 0.22, 'triangle', 0.13); // everybody has their own two notes
       $('#fBanner').style.setProperty('--c', meta.get(p.id).color); sign(`${p.name}'s turn`, '', 'turn', 1300);
-      const t = turn(p, { dice, roll: true });
-      await new Promise(res => { const go = () => { keyFn = null; res(); }; t.roll.addEventListener('click', go, { once: true }); keyFn = k => (k === ' ' || k === 'enter') && (go(), true); t.roll.focus({ preventScroll: true }); });
+      if (net?.owns(p.id)) navigator.vibrate?.(60);
+      await ask(p.id, done => {
+        const t = turn(p, { dice, roll: true }), go = () => { keyFn = null; done(1); }; t.roll.addEventListener('click', go, { once: true }); keyFn = k => (k === ' ' || k === 'enter') && (go(), true); t.roll.focus({ preventScroll: true });
+        return () => { keyFn = null; };
+      }, wait => { if (wait.length) turn(p, { dice }); });
     },
     async rolled(p, dice, total) {
       signDown(); if (stage.view === 'map') { setView('follow'); stage.hero(p.id); }
@@ -172,7 +198,7 @@ export async function createFarm(api) {
       turn(p, { dice, msg: `${total} to go` });
     },
     direction(p, ways, left, shut) {
-      return new Promise(res => {
+      return ask(p.id, res => {
         if (stage.view === 'map') setView('follow');
         stage.focus(); $('#fLabels').classList.add('asking'); // the name tag makes room for the arrows; the bar has the name
         turn(p, { msg: `Which way? ${left} to go`, sub: shut.length ? `${ROAD_WORD[shut[0]]} roads need ${needFor(shut[0])}` : 'Tap an arrow on the board' });
@@ -186,7 +212,8 @@ export async function createFarm(api) {
         });
         arrow = { items, pid: p.id }; measure(); items[0].b.focus({ preventScroll: true });
         keyFn = k => { const it = items[k - 1]; if (it) done(it.o.to); return !!it; };
-      });
+        return dropArrows;
+      }, wait => { if (wait.length) turn(p, { msg: `${left} to go`, sub: 'Picking a road' }); });
     },
     async step(p, from, to, left, pushBack) {
       const road = board.nodes[from].nb.find(q => q.to === to)?.road, kind = road === 'field' ? 'tractor' : road === 'truck' ? 'truck' : p.vehicle;
@@ -199,7 +226,7 @@ export async function createFarm(api) {
     },
     async choose(p, q) {
       await wait(500 - (performance.now() - movedAt)); // at the start of a turn, let the camera reach them first
-      return new Promise(res => {
+      return ask(p.id, res => {
         const card = overlay('ch'); card.style.setProperty('--c', meta.get(p.id).color);
         const head = el('div', 'chh'), opts = el('div', 'fopts' + (q.options[0].who ? ' who' : '')); head.append(dot(p.id), el('b', '', p.name), price(p.coins));
         const done = id => { closeOverlay(); sfx.pop(); res(id); };
@@ -211,7 +238,8 @@ export async function createFarm(api) {
         });
         card.append(head, el('h3', '', q.title), el('p', '', q.text), opts); (all[q.options.findIndex(o => o.best)] || all[0]).focus({ preventScroll: true });
         keyFn = k => { const o = q.options[k - 1]; if (o) done(o.id); return !!o; };
-      });
+        return closeOverlay;
+      }, wait => { if (wait.length) turn(p, { msg: q.title, sub: 'Making up their mind' }); });
     },
     async starBought(p, value, from) {
       sync(); stage.hero(p.id); stage.react(p.id, 'cheer'); if (from) stage.react(from.id, 'sad'); stage.burst(p.id, 'star', 60); sfx.win();
@@ -242,7 +270,10 @@ export async function createFarm(api) {
       const good = kind === 'blue'; stage.react(p.id, good ? 'cheer' : 'sad'); popText(p.id, text, kind); stage.burst(p.id, good ? 'coin' : 'bad', good ? 12 : 8); if (good) sfx.pop(); else sfx.undo();
       await wait(1200);
     },
-    async duel(p, q, winner, c) {
+    async duel(p, q, winner, c, played) {
+      if (played) { // they already played for it
+        const loser = winner === p ? q : p; sync(); stage.react(winner.id, 'cheer'); stage.react(loser.id, 'sad'); toast(`${winner.name} ${c ? 'gets ' + coins(c) : 'wins'}. ${loser.name} moves back a space.`, 'good', winner.id); await wait(1300); return;
+      }
       const card = overlay('duel'), row = el('div', 'dvs'), cn = coin(), loser = winner === p ? q : p;
       row.append(chip(p.id, 'h'), el('span', 'vs2', 'vs'), chip(q.id, 't'));
       const msg = el('p', '', `${p.name} landed on ${q.name}! The loser pays and moves back.`);
@@ -252,13 +283,26 @@ export async function createFarm(api) {
       row.children[winner === p ? 0 : 2].classList.add('win'); sfx.win(); sync(); stage.react(winner.id, 'cheer'); stage.react(loser.id, 'sad');
       await wait(2000); closeOverlay();
     },
+    // The winner of a mini-game gets the whole farm to themselves for a moment.
+    async won(id, prize) {
+      stage.rest(false); spotlight(id); sync(); stage.hero(id); stage.react(id, 'cheer'); sfx.win();
+      const up = sign(`${name(id)} wins ${coins(prize)}!`, '', 'good', 2100); stage.burst(id, 'coin', 24); await wait(500); popText(id, `+${prize}`, 'blue'); stage.burst(id, 'coin', 24); await up;
+    },
+    async intro(m) { if (!m.duel) { turn(null); shown = null; sync(); api.status(null, 'Match-up time'); } stage.rest(true); return quick.intro(m); },
+    move: (m, seats) => quick.move(m, seats), moved: (m, seats, mv) => quick.moved(m, seats, mv),
+    async matched(m) { await quick.matched(m); stage.rest(false); },
     minigame,
   };
+  const quick = quickHost({
+    box: $('#fOver'), el, sfx, tone, reduced, fast: FAST, wait, questions, who: id => ({ name: name(id), color: meta.get(id).color, icon: meta.get(id).icon || null }),
+    room: () => !!net, may: id => !net || net.may(id), many: () => G.players.filter(p => net?.owns(p.id)).length > 1, others: () => G.players.length - 2,
+  });
 
   /* ---------- end-of-round mini-game ---------- */
-  function minigame() {
-    return new Promise(resolve => {
-      turn(null); shown = null; sync(); api.status(null, 'Mini-game time'); stage.rest(true);
+  // In a room the leader's screen runs it, and the others see who plays what.
+  async function minigame() {
+    turn(null); shown = null; sync(); api.status(null, 'Mini-game time'); stage.rest(true);
+    const [id, kind] = await ask(null, resolve => {
       const card = overlay('mg'), head = el('div', 'mgh'), kinds = el('div', 'mgk'), body = el('div', 'mgb'), info = el('p', 'mgi'), foot = el('div', 'mgf'), prize = miniPrize(G);
       head.append(el('h3', '', `Round ${G.round} mini-game`)); if (doubled(G)) head.append(el('span', 'dbl', 'Double coins'));
       const spin = btn('Spin again'), skip = btn('No winner'), done = btn('Give the coins', 'primary');
@@ -281,42 +325,44 @@ export async function createFarm(api) {
       });
       const who = ids => { tie = null; tieBtn.textContent = "It's a tie"; tieBtn.disabled = false; const r = el('div', 'mgps'); r.append(...ids.map(pick), tieBtn); return r; };
 
-      function showMario() {
-        m = api.fair.pick();
-        const top = el('div', 'mgr'), g = btn(api.game().name, 'sm'), again = btn('New players', 'sm'), other = btn('Different mini-game', 'sm'), nm = el('div', 'mgname');
-        const pickName = () => { nm.textContent = api.mini(m.type); nm.classList.remove('pop'); void nm.offsetWidth; nm.classList.add('pop'); };
+      const tell = (ids, text, game) => { kept = { r: G.round, kind, m, ids, text, game }; net?.send({ t: 'show', v: kept }); };
+      function showMario(was) {
+        m = was ? was.m : api.fair.pick();
+        const top = el('div', 'mgr'), g = btn(was ? was.game : api.game().name, 'sm'), again = btn('New players', 'sm'), other = btn('Different mini-game', 'sm'), nm = el('div', 'mgname');
+        const pickName = () => { nm.textContent = api.mini(m.type); nm.classList.remove('pop'); void nm.offsetWidth; nm.classList.add('pop'); tell(m.a, nm.textContent, g.textContent); };
         g.addEventListener('click', () => { api.nextGame(); g.textContent = api.game().name; pickName(); });
         again.addEventListener('click', () => { sfx.pop(); showMario(); }); other.addEventListener('click', () => { sfx.pop(); pickName(); });
-        top.append(g, other, again); body.replaceChildren(top, nm, who(m.a)); pickName();
+        top.append(g, other, again); body.replaceChildren(top, nm, who(m.a)); if (was) { nm.textContent = was.text; tell(m.a, was.text, was.game); } else pickName();
         if (m.bench.length) body.append(el('p', 'mgbench', 'Sitting out: ' + m.bench.map(name).join(', ')));
         setWin(null, `Play it, then tap the winner. ${coins(prize)} to win.`);
       }
       function showFlip7() {
         body.replaceChildren(el('p', 'mgbench', 'Everybody plays a hand of Flip 7.'), who(G.players.map(p => p.id)));
-        setWin(null, `Tap the winner. ${coins(prize)} to win.`);
+        setWin(null, `Tap the winner. ${coins(prize)} to win.`); tell(G.players.map(p => p.id), 'Flip 7', 'Everybody plays');
       }
-      function setKind(k) { kind = k; light(k); if (k === 'mario') showMario(); else showFlip7(); body.querySelector('.mgp').focus({ preventScroll: true }); }
+      function setKind(k, was) { kind = k; light(k); if (k === 'mario') showMario(was); else showFlip7(); body.querySelector('.mgp').focus({ preventScroll: true }); }
       async function roll() {
         if (busy) return; busy = true; spin.disabled = skip.disabled = done.disabled = true; body.textContent = ''; info.textContent = 'Picking the game';
-        const to = pickMini(G), order = ['mario', 'flip7'];
+        const to = pickMini({ ...G, rng: Math.random }), order = ['mario', 'flip7'];
         let i = rnd(2); const steps = reduced ? 0 : 9 + ((order.indexOf(to) - i - 9) % 2 + 2) % 2;
         let delay = 70;
         for (let k = 0; k < steps; k++) { i = (i + 1) % 2; light(order[i]); sfx.tick(); await wait(delay); delay *= 1.17; }
-        busy = false; spin.disabled = skip.disabled = false; sfx.land(); setKind(to);
+        if (!card.isConnected) return; busy = false; spin.disabled = skip.disabled = false; sfx.land(); setKind(to);
       }
-      const finish = async id => {
+      const finish = id => {
         if (busy) return; busy = true;
         if (kind === 'mario') api.fair.commit(m);
-        G.lastMini = kind; closeOverlay(); stage.rest(false);
-        if (id != null) { // the winner gets the whole farm to themselves for a moment
-          award(G, [id], prize); spotlight(id); sync(); stage.hero(id); stage.react(id, 'cheer'); sfx.win();
-          const up = sign(`${name(id)} wins ${coins(prize)}!`, '', 'good', 2100); stage.burst(id, 'coin', 24); await wait(500); popText(id, `+${prize}`, 'blue'); stage.burst(id, 'coin', 24); await up;
-        }
-        resolve();
+        closeOverlay(); resolve([id, kind]);
       };
       spin.addEventListener('click', roll); skip.addEventListener('click', () => finish(null)); done.addEventListener('click', () => finish(winner));
-      roll();
-    });
+      if (net && kept?.r === G.round) setKind(kept.kind, kept); else roll(); return closeOverlay;
+    }, wait => { if (wait.length) showing(kept?.r === G.round ? kept : null); });
+    closeOverlay(); stage.rest(false); G.lastMini = kind; return id;
+  }
+  // What the phones without the controls see of a mini-game.
+  function showing(v) {
+    const card = overlay('mg'), row = el('div', 'mgps all'); for (const id of (v?.ids || []).filter(i => meta.has(i))) { const c = chip(id); c.disabled = true; row.append(c); }
+    card.append(el('h3', '', `Round ${G.round} mini-game`), ...(v ? [el('div', 'mgname', String(v.text)), el('p', 'mgbench', String(v.game)), row] : []), el('p', 'mgi', `${api.leader()} taps the winner when it is over.`));
   }
 
   /* ---------- the end ---------- */
@@ -339,7 +385,7 @@ export async function createFarm(api) {
     await H.teleport(G.players); await wait(600);
     const top = standings(G).filter((p, i, a) => p.stars === a[0].stars && p.coins === a[0].coins); let w = top[0];
     if (top.length > 1) {
-      const card = overlay('mg'), body = el('div', 'mgb'), text = el('p', 'mgi'), f = flipOff(top.map(p => p.id), text); body.append(...f.parts, text); card.append(el('h3', '', "It's a tie at the top"), body);
+      const card = overlay('mg'), body = el('div', 'mgb'), text = el('p', 'mgi'), f = flipOff(top.map(p => p.id), text, G.rng); body.append(...f.parts, text); card.append(el('h3', '', "It's a tie at the top"), body);
       w = player(G, await mine(f.won)); await wait(1500); closeOverlay();
     }
     $('#fLabels').classList.remove('asking'); G.winner = shown = w.id; sync(); api.status('Game over', `${w.name} wins`);
@@ -353,7 +399,7 @@ export async function createFarm(api) {
   function results() {
     turn(null); stage.rest(true);
     const card = overlay('fin'), list = el('ol', 'rank'), foot = el('div', 'mgf'), look = btn('See the farm'), again = btn('New game', 'primary');
-    fillStandings(list); foot.append(look, again); card.append(el('h3', '', `${name(G.winner)} wins the farm`), list, foot); again.focus({ preventScroll: true });
+    fillStandings(list); foot.append(look, net && !net.leads() ? el('span', 'dnote', `${api.leader()} can start a new game`) : again); card.append(el('h3', '', `${name(G.winner)} wins the farm`), list, foot); again.focus({ preventScroll: true });
     look.addEventListener('click', () => { closeOverlay(); stage.rest(false); turn(player(G, G.winner), { msg: 'Winner!' }); const back = btn('Results', 'primary'); back.addEventListener('click', results); $('#fTurn').append(back); });
     again.addEventListener('click', () => api.newGame());
   }
@@ -412,26 +458,38 @@ export async function createFarm(api) {
     await Promise.race([wait(6000), new Promise(res => { ok.addEventListener('click', res); })]);
     card.remove();
   }
-  async function run() {
-    const host = { sync() { if (!G.over) spotlight(current(G).id); sync(); } };
-    for (const k of Object.keys(H)) host[k] = (...a) => mine(H[k](...a));
-    await howTo(); await rollOrder(G, host);
-    for (const s of G.stars) await H.starMoved(s);
-    while (!G.over) await takeTurn(G, host);
-    await final();
+  // A phone that was away hears everything it missed at once. It plays that part without showing it, and joins in again two answers before now.
+  const behind = () => !!net && net.ahead() > 2, ASKS = { ready: () => 1, direction: () => 1, choose: () => 1, minigame: () => 1, intro: () => 2, move: (m, seats) => seats.length };
+  let missed = false;
+  function catchUp() { missed = false; dropArrows(); quick.close(); closeOverlay(); signDown(); stage.rest(false); shown = null; for (const p of G.players) stage.place(p.id, p.node); sync(); }
+  async function skipped(k, a) {
+    missed = true; if (!ASKS[k]) return; const l = await mine(Promise.all(Array.from({ length: ASKS[k](...a) }, () => net.when(net.next()))));
+    if (k === 'move') return l; if (k === 'intro') return 'play'; if (k === 'minigame') { G.lastMini = l[0][1]; return l[0][0]; } return l[0];
   }
-  function clear() { dropArrows(); closeOverlay(); turn(null); signDown(); stage.rest(false); showKey(false); $('#fBoard .fhow')?.remove(); $('#fArrows').textContent = ''; $('#fToasts').textContent = ''; shown = null; }
+  async function run() {
+    const now = () => { if (missed) catchUp(); }, host = { sync() { if (behind()) { missed = true; return; } now(); if (!G.over) spotlight(current(G).id); sync(); } };
+    for (const k of Object.keys(H)) host[k] = (...a) => { if (behind()) return skipped(k, a); now(); return mine(H[k](...a)); };
+    if (!behind()) await howTo(); await rollOrder(G, host);
+    for (const s of G.stars) await host.starMoved(s);
+    while (!G.over) await takeTurn(G, host);
+    now(); await final();
+  }
+  function clear() { for (const q of [...open]) q.stop(); missed = false; kept = null; quick.close(); dropArrows(); closeOverlay(); turn(null); signDown(); stage.rest(false); showKey(false); $('#fBoard .fhow')?.remove(); $('#fArrows').textContent = ''; $('#fToasts').textContent = ''; shown = null; }
 
   return {
-    async start({ players, rounds }) {
-      const my = ++tok; clear(); meta.clear(); players.forEach(p => meta.set(p.id, p));
-      G = createGame({ players, rounds, board });
+    async start({ players, rounds, mini, seed, room }) {
+      const my = ++tok; clear(); net = room || null; meta.clear(); players.forEach(p => meta.set(p.id, p));
+      G = createGame({ players, rounds, board, mini, rng: seed ? lcg(seed) : Math.random });
       stage.setPlayers(players); G.players.forEach(p => stage.place(p.id, p.node));
       setView('follow'); stage.setActive(G.players[0].id); sync();
       await stage.warm?.(); if (my !== tok) return; stage.start(); stage.open();
       run().catch(err => { console.error('Farm game stopped:', err); toast('Something went wrong. Start a new game.', 'bad'); });
     },
     stop() { tok++; clear(); stage.stop(); G = null; },
+    room() { // somebody came or went, or somebody else leads now
+      for (const q of [...open]) q.look(); if ($('#fOver .fin')) results(); if (kept && net?.leads() && kept.r === G?.round) net.send({ t: 'show', v: kept });
+    },
+    showing(v) { if (!net || net.leads()) return; kept = v; if ($('#fOver .mg')) showing(v); },
     toast, fillStandings,
     get game() { return G; },
     stage,
