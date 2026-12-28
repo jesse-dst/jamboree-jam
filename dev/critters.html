@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>Critter check</title><script type="module">
-// ?k=shadow,cowRed picks who, ?p=walk the move, ?gap=2.4 the spacing, ?face=0.4 turns them, ?wire=1 shows the mesh. ?run=1 keeps moving.
+// ?k=shadow,cow picks who, ?p=walk the move, ?gap=2.4 the spacing, ?face=0.4 turns them, ?wire=1 shows the mesh. ?run=1 keeps moving.
 import { view, P, num } from './view.js';
 import { makeCritter } from '../critters.js';
 let sd = num('seed', 7); Math.random = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); // same picture every time

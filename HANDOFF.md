@@ -29,9 +29,10 @@ dev/                             test pages and tools; dev/PLAN.md is the art di
 - `node dev/play.mjs --fast` plays a whole game in Chrome and fails on any error. Add `--size 844x390 --phone` for a phone, `--rounds 2` to stop early, `--url <address>` for the live site.
 - `node dev/guest.mjs` checks the guest character picker: picking, saving, reloading, starting a game. Same `--size` and `--url` options.
 - `node dev/shot.mjs "?q=high" out.png --click "#btnStart" --wait 8000` takes a picture. `?q=low|mid|high` forces a quality level.
-- Bump every `?v=` number in `index.html` and `app.js` together when publishing.
+- Bump every `?v=` number in `index.html` and `app.js` together when publishing. The import map in `index.html` passes the number on to every other script; add new script files to it.
 
 ## Good to know
 - Guests: tap a guest's picture (the one with a pencil) to pick one of eight characters and a color. The eight are `GUESTS` in `cast.js`; their names in the picker are `GUESTS` in `app.js`. A photo sets a guest's skin and hair.
 - Players and photos are saved only on each device. Photos never leave it, and change only the round picture.
-- The looks of Ryder, Con Con, Rooster, Hehe, Uncle Flip and Kale are guesses. Change them in `LOOKS` in `cast.js`.
+- Con Con, Rooster, Hehe, Uncle Flip and Kale are dressed like photos the family sent (Dec 27 2026): `LOOKS` in `cast.js`. The photos are not in this repo and must not be added.
+- Ryder is a dog, a black and white border collie: `ryder` in `critters.js`. Every cow and calf is all black; the ear tag colors tell Shadow (yellow), Sprout (green) and Stormy (blue) apart.

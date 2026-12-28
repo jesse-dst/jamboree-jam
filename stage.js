@@ -78,7 +78,7 @@ export async function createStage({ canvas, host, onTap, reduced = false }) {
   const moving = [];
   const put = (o, x, z, ry = 0, s = 1) => { at(o.group, x, 0, z, ry); o.group.scale.setScalar(s); scene.add(o.group); if (o.update) moving.push(o); if (o.play) o.play('idle'); return o; };
   for (const [kind, ...p] of [['barn', -1.5, -13.5, 0.06, 1.5], ['silos', 9.5, -17, -0.2, 1.25], ['windmill', -13.5, -16, 0.3, 1.15], ['mulberry', 15.5, -9.5, 0, 1.2], ['mulberry', -20, -9, 1.2, 1.3], ['bales', 9.2, -5.6, -0.4, 1.15], ['haybale', -9.4, -4.6, 0.5, 1.2]]) { await breathe(); put(makeProp(kind), ...p); }
-  for (const [kind, ...p] of [['shadow', -11.6, -3.4, 0.7, 1.1], ['hen', 9.8, -2.6, -0.7], ['dog', 11.6, -3.8, -0.5]]) { await breathe(); put(makeCritter(kind), ...p); }
+  for (const [kind, ...p] of [['shadow', -11.6, -3.4, 0.7, 1.1], ['hen', 9.8, -2.6, -0.7], ['ryder', 11.6, -3.8, -0.5]]) { await breathe(); put(makeCritter(kind), ...p); }
 
   // confetti
   const CN = 260;

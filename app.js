@@ -356,7 +356,7 @@ const farmApi = {
 };
 // The farm is built in small steps while the family picks names, so Start is quick.
 let farmJob = null;
-const getFarm = () => (farmJob ||= import('./farm/ui.js?v=51').then(m => m.createFarm(farmApi)).then(f => (farm = f)).catch(err => { farmJob = null; throw err; }));
+const getFarm = () => (farmJob ||= import('./farm/ui.js?v=52').then(m => m.createFarm(farmApi)).then(f => (farm = f)).catch(err => { farmJob = null; throw err; }));
 const loading = on => { $('#fLoad').hidden = !on; $('#btnNew').disabled = on; }; // the sign covers the buttons, but a keyboard could still reach New game
 async function startFarm() {
   S.players.forEach(p => { p.name = nameOf(p); p.score = 0; });
@@ -685,7 +685,7 @@ async function init() {
   await new Promise(ok => requestAnimationFrame(() => setTimeout(ok))); await drawIcons(); // the list shows at once, then the round pictures one by one, then the 3D with its name tags
   try {
     if (new URLSearchParams(location.search).has('flat')) throw new Error('flat mode requested');
-    const mod = await import('./stage.js?v=51');
+    const mod = await import('./stage.js?v=52');
     stage = await mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
   } catch (err) {
     console.warn('3D board unavailable, using the flat board:', err && err.message);

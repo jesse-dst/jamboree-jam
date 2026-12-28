@@ -26,7 +26,7 @@ A family party board game: a phone or computer is cast to a 55 inch TV, 5 to 8 p
 
 **cast.js** people
 ```
-LOOKS = { dad, mom, ky, kinleigh, haizley, charley, ryder, concon, rooster, hehe, flip, kale }   // plain data
+LOOKS = { dad, mom, ky, kinleigh, haizley, charley, concon, rooster, hehe, flip, kale }   // plain data
 guestLook(i, {skin, hair})   // i = 0..7: eight clearly different friendly farm guests for extra players (boys, girls, grown-ups); optional skin and hair colors sampled from a photo
 makePerson(look, {q}) -> {
   group,             // feet at y=0, faces +Z
@@ -39,7 +39,7 @@ portrait(look, px=256, bg='#hex') -> data URL   // head and shoulders for round 
 ```
 At most 10 draw calls and 22k triangles per person on high, half the triangles on low, built in under 120 ms each on a fast computer.
 
-**critters.js** `makeCritter(kind) -> {group, height, play('idle'|'walk'|'happy'), update(dt), dispose()}`. Kinds: shadow (black calf with yellow ear tag), sprout (red-brown calf, white face), stormy (soft grey calf), cowRed, cowCream, cowSpot (white with black patches), cowBlack, calf (tan yearling), hen, rooster, chick, dog (ranch dog), cat, pig, horse, butterfly, bird.
+**critters.js** `makeCritter(kind) -> {group, height, play('idle'|'walk'|'happy'), update(dt), dispose()}`. Kinds: shadow, sprout, stormy, calf (all black calves, told apart by ear tag), cow, cowBell (all black), hen, rooster, chick, ryder (the family's border collie), cat, pig, horse, butterfly, bird.
 **rides.js** `makeRide(kind) -> {group, seat:{x,y,z}, wheels, update(dt, speed), dispose()}`. Kinds: tractor (green with yellow wheels), tractorRed, truck (white feed truck with a feed box), cart (golf cart), mule (green farm utility vehicle), canam (sporty red side-by-side). A rider's hips go at seat. Body about 3 to 4 long. Front is +Z.
 **props.js** `makeProp(kind) -> {group, update(t)|null}`; origin at ground centre, front faces +Z, and the base goes 0.6 below y=0 so it never floats on a slope. Kinds and rough width x depth x height: home (ranch-style family farmhouse, porch, 8x5x5), nanny (sweet cottage, flower boxes, 6x4.4x4.6), concon (6x4.4x4.4), hehe (6.5x4.6x4.6), garage (open carport 4.2x3x2.8 with room for two rides), carport (3.4x3x2.7), pool (oval above-ground, 4.4x3.2, floats, ladder), swings (3.4x2x2.8), trough, mulberry (big berry tree, 5 tall), shop (tin farm workshop with big door, 7x5x4.6), barn (big red hay barn, open loft full of hay, 6.5x5x5.6), bales, windmill (metal prairie windmill that turns, 9 tall), silos (two tin grain bins, 7 tall), watertank, pivot (long center-pivot irrigation arm, 26 long, wheels), gate (red pipe-and-wood arch over a path, 3.6 wide, 3.6 tall), fence pieces (`fencePost`, `fenceRail` geometry exports for instancing), sign (wooden place sign: `makeSign(text)` with the words painted on, readable from the game camera), crate (podium box), barnStar (`makeStar()` gold barn star, 1 unit radius), coin (`makeCoin()`), haybale.
 **farm/land.js** `makeLand({board, q}) -> {group, update(t, dt), pulse(nodeId), dispose()}`: ground, roads, all spaces, crops, trees, bushes, flowers, fences, gates, pond or ditch, distant hills, clouds, drifting birds. Everything follows `height(x,z)` and leaves `PLACES` clear.

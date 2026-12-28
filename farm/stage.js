@@ -10,7 +10,6 @@ import { landJob, STAND } from './land.js';
 
 export const ROAD = { walk: '#4fb4ff', pen: '#4fb4ff', drive: '#ffd23f', field: '#35c964', truck: '#ff8a3d' };
 const CODES = { FM: 'F', RL: 'R&L', HE: 'HEHE', BARN: 'Hay' };
-const COWS = ['shadow', 'sprout', 'stormy'];
 const FAST = new URLSearchParams(location.search).has('fast'); // test flag: nobody is watching, so nothing waits
 const FOV = 30, angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -157,8 +156,8 @@ export async function createFarmStage({ canvas, host, labels, board, reduced = f
     }
     if (p.palKey !== palKey) {
       p.pal?.o.dispose(); p.pal = null; p.palKey = palKey;
-      if (palKey) { const o = COWS.includes(palKey) ? makeCritter(palKey) : makePerson(LOOKS[palKey], extra); o.group.add(contact(0.7)); scene.add(o.group); o.play('idle'); p.pal = { o, x: p.x - 1.6, z: p.z - 0.6, face: 0, going: false }; }
-      for (const r of residents) if (r.kind in LOOKS || COWS.includes(r.kind)) r.o.group.visible = ![...pawns.values()].some(w => w.palKey === r.kind);
+      if (palKey) { const o = LOOKS[palKey] ? makePerson(LOOKS[palKey], extra) : makeCritter(palKey); o.group.add(contact(0.7)); scene.add(o.group); o.play('idle'); p.pal = { o, x: p.x - 1.6, z: p.z - 0.6, face: 0, going: false }; }
+      for (const r of residents) r.o.group.visible = ![...pawns.values()].some(w => w.palKey === r.kind);
     }
   }
   function setActive(id) { if (active !== id) soften(); active = id; for (const p of pawns.values()) if (p.node != null) layout(p.node); for (const p of pawns.values()) { p.glow.visible = p.id === id; p.tag.classList.toggle('act', p.id === id); } free = false; remeasure(); }

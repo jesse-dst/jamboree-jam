@@ -29,20 +29,20 @@ function fur(coats, k, deep) { // k = how fine the hair is, deep = how strongly 
   };
   return m;
 }
-// One drawn sheet for everything shiny: 4 kinds of eye, two ear tags, a butterfly wing, and plain white for painted parts.
-const CELL = { blue: 0, brown: 1, green: 2, bead: 3, tagA: 4, tagB: 5, wing: 6, white: 7 };
-function drawEye(g, iris, glow, full, slit) {
+// One drawn sheet for everything shiny: 5 kinds of eye, two ear tags, a butterfly wing, and plain white for painted parts.
+const CELL = { blue: 0, brown: 1, green: 2, bead: 3, tagA: 4, tagB: 5, wing: 6, white: 7, amber: 8 };
+function drawEye(g, iris, glow, full, slit, pupil = 0.66) {
   const R = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
   g.fillStyle = '#f6f3ee'; g.fillRect(0, 0, 256, 256); let a = g.createRadialGradient(128, 134, 60, 128, 128, 128); a.addColorStop(0.72, 'rgba(60,40,40,0)'); a.addColorStop(1, 'rgba(50,30,30,.75)'); g.fillStyle = a; g.fillRect(0, 0, 256, 256);
   const w = full ? 116 : 98; R(128, 130, w + 4, '#0a0a12'); a = g.createRadialGradient(128, 178, 10, 128, 140, w + 4); a.addColorStop(0, glow); a.addColorStop(0.6, iris); a.addColorStop(1, '#0b0c18'); R(128, 130, w, a);
   g.save(); g.beginPath(); g.arc(128, 130, w - 2, 0, TAU); g.clip(); g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 2; for (let i = 0; i < 40; i++) { const t = (i / 40) * TAU; g.beginPath(); g.moveTo(128 + Math.cos(t) * 50, 130 + Math.sin(t) * 50); g.lineTo(128 + Math.cos(t) * 92, 130 + Math.sin(t) * 92); g.stroke(); }
-  if (slit) { g.fillStyle = '#07070c'; g.beginPath(); g.ellipse(128, 128, 34, 74, 0, 0, TAU); g.fill(); } else R(128, 120, w * 0.66, '#07070c');
+  if (slit) { g.fillStyle = '#07070c'; g.beginPath(); g.ellipse(128, 128, 34, 74, 0, 0, TAU); g.fill(); } else R(128, 120, w * pupil, '#07070c');
   a = g.createLinearGradient(0, 24, 0, 130); a.addColorStop(0, 'rgba(0,0,10,.85)'); a.addColorStop(1, 'rgba(0,0,10,0)'); g.fillStyle = a; g.fillRect(0, 0, 256, 130); g.restore();
 }
 function shines(g) { // the lights in the eye; also the glow map, so eyes sparkle in shadow too
   g.fillStyle = '#fff'; g.beginPath(); g.ellipse(94, 88, 33, 38, 0.5, 0, TAU); g.fill(); g.globalAlpha = 0.85; g.beginPath(); g.arc(166, 176, 14, 0, TAU); g.fill(); g.globalAlpha = 1;
 }
-function drawTag(g, n) { g.fillStyle = '#ffd21f'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#2a1c08'; g.font = '900 150px "Arial Rounded MT Bold", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 128, 142); }
+function drawTag(g, n) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#2a1c08'; g.font = '900 150px "Arial Rounded MT Bold", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 128, 142); }
 function drawWing(g) { // outline comes from the shape; this is the pattern, root at the left
   let a = g.createRadialGradient(0, 128, 10, 0, 128, 256); a.addColorStop(0, '#ffd84a'); a.addColorStop(0.5, '#ff9a2b'); a.addColorStop(0.8, '#f2602a'); a.addColorStop(0.9, '#33202a'); a.addColorStop(1, '#241720'); g.fillStyle = a; g.fillRect(0, 0, 256, 256);
   g.strokeStyle = 'rgba(50,25,30,.75)'; g.lineWidth = 5; for (const y of [10, 62, 108, 150, 196, 246]) { g.beginPath(); g.moveTo(0, 128); g.quadraticCurveTo(110, mix(128, y, 0.7), 236, y); g.stroke(); }
@@ -51,10 +51,10 @@ function drawWing(g) { // outline comes from the shape; this is the pattern, roo
 let shiny = null;
 function gloss() {
   if (shiny) return shiny;
-  const cells = (g, fn) => { for (let i = 0; i < 8; i++) { g.save(); g.beginPath(); g.rect((i % 4) * 256, (i >> 2) * 256, 256, 256); g.clip(); g.translate((i % 4) * 256, (i >> 2) * 256); fn(g, i); g.restore(); } };
-  const eyes = [['#1f4796', '#8cc6ff', true], ['#5b2f14', '#d08a45'], ['#4c8f2a', '#d8ea6a', false, true], ['#1a1210', '#5a3a28', true]];
-  const map = tex(1024, 512, c => cells(c, (g, i) => { if (i < 4) { drawEye(g, ...eyes[i]); shines(g); } else if (i < 6) drawTag(g, ['7', '12'][i - 4]); else if (i === 6) drawWing(g); else { g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); } }));
-  const glow = tex(1024, 512, c => { c.fillStyle = '#000'; c.fillRect(0, 0, 1024, 512); cells(c, (g, i) => i < 4 && shines(g)); });
+  const cells = (g, fn) => { for (let i = 0; i < 9; i++) { g.save(); g.beginPath(); g.rect((i % 4) * 256, (i >> 2) * 256, 256, 256); g.clip(); g.translate((i % 4) * 256, (i >> 2) * 256); fn(g, i); g.restore(); } };
+  const eyes = { 0: ['#1f4796', '#8cc6ff', true], 1: ['#5b2f14', '#d08a45'], 2: ['#4c8f2a', '#d8ea6a', false, true], 3: ['#1a1210', '#5a3a28', true], 8: ['#c4711f', '#ffc76e', false, false, 0.5] };
+  const map = tex(1024, 768, c => cells(c, (g, i) => { if (eyes[i]) { drawEye(g, ...eyes[i]); shines(g); } else if (i < 6) drawTag(g, ['7', '12'][i - 4]); else if (i === 6) drawWing(g); else { g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); } }));
+  const glow = tex(1024, 768, c => { c.fillStyle = '#000'; c.fillRect(0, 0, 1024, 768); cells(c, (g, i) => eyes[i] && shines(g)); });
   shiny = new T.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: glow, emissiveIntensity: 0.75, vertexColors: true, roughness: 0.2, side: T.DoubleSide }); shiny.userData.shared = true;
   return shiny;
 }
@@ -72,12 +72,12 @@ function skin(J) {
         v.fromBufferAttribute(p, i).applyMatrix4(m); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); const zz = z ? z(i) : [0, 0, 0, 0, 0]; zone.push(zz[0], zz[1], zz[2], zz[3]); mark.push(zz[4]);
         col.push(...(!flat ? c(i) : k ? [flat[0] * k.getX(i), flat[1] * k.getY(i), flat[2] * k.getZ(i)] : flat));
         const w = typeof j === 'string' ? [[j, 1]] : j(i); for (let a = 0; a < 4; a++) { si.push(w[a] ? J[w[a][0]] : 0); sw.push(w[a] ? w[a][1] : 0); }
-        if (sheet === 'white') uv.push(0.875, 0.25); else uv.push(((q % 4) + 0.01 + u.getX(i) * 0.98) / 4, 1 - ((q >> 2) + 0.99 - u.getY(i) * 0.98) / 2);
+        if (sheet === 'white') uv.push(0.875, 0.5); else uv.push(((q % 4) + 0.01 + u.getX(i) * 0.98) / 4, 1 - ((q >> 2) + 0.99 - u.getY(i) * 0.98) / 3);
       }
       const n0 = g.index ? g.index.count : p.count, at = i => (g.index ? g.index.getX(i) : i) + o; for (let i = 0; i < n0; i += 3) flip ? idx.push(at(i), at(i + 2), at(i + 1)) : idx.push(at(i), at(i + 1), at(i + 2));
     },
     both(g, j, c, m, sheet) { api.add(g, j, c, m, sheet); api.add(g, other(j), c, new T.Matrix4().makeScale(-1, 1, 1).multiply(m), sheet); },
-    raw(p, n, k, from) { pos.push(...p); nor.push(...n); for (let a = 0; a < 4; a++) { if (a < 3) col.push(col[from * 3 + a] * k); si.push(si[from * 4 + a]); sw.push(sw[from * 4 + a]); zone.push(zone[from * 4 + a]); } mark.push(mark[from]); uv.push(0.875, 0.25); return pos.length / 3 - 1; },
+    raw(p, n, k, from) { pos.push(...p); nor.push(...n); for (let a = 0; a < 4; a++) { if (a < 3) col.push(col[from * 3 + a] * k); si.push(si[from * 4 + a]); sw.push(sw[from * 4 + a]); zone.push(zone[from * 4 + a]); } mark.push(mark[from]); uv.push(0.875, 0.5); return pos.length / 3 - 1; },
     tri: (...a) => idx.push(...a),
     done(soft) {
       const g = new T.BufferGeometry(); g.setIndex(idx); for (const [k, d, n] of [...(soft ? [['zone', zone, 4], ['mark', mark, 1]] : []), ['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2], ['skinWeight', sw, 4]]) g.setAttribute(k, new T.Float32BufferAttribute(d, n));
@@ -161,15 +161,15 @@ function bovine(c, big) {
       { a: H(0, -0.325, 0.22), r: hr(0.125, 0.06, 0.165), rot: [0.16, 0, 0], c: C, j: 'jaw', k: 0.035 },
     ] }],
     more(S) {
-      eyes(S, eye, 0.108 * k, { lid: c.lid || c.coat });
+      eyes(S, eye, 0.108 * k, { lid: c.coat });
       S.gloss.add(lump('cowNose', [{ a: [0.055, 0.012, 0], r: [0.092, 0.06, 0.055], m: true }, { a: [0, -0.045, 0.004], r: [0.08, 0.045, 0.05], k: 0.05 }], 0.034, { blend: 0.05 }), 'head', c.nose, place(H(0, -0.115, 0.425), [-0.3, 0, 0], k));
       S.fur.both(orb(10, 6), 'head', '#120b0e', place(H(0.078, -0.1, 0.468), [0, 0.35, 0.6], hr(0.037, 0.021, 0.022)));
       S.fur.add(orb(), 'head', '#4a161c', place(H(0, -0.25, 0.27), [0.12, 0, 0], hr(0.14, 0.062, 0.18))); // inside of the mouth
       S.gloss.add(orb(), 'jaw', '#ff8f9c', place(H(0, -0.27, 0.33), [0.34, 0, 0], hr(0.088, 0.027, 0.14)));
       S.fur.both(leaf(0.37, 0.27, { cup: 0.66, thick: 0.05, bend: 0.1, out: c.coat, inn: c.ear }), 'earL', '#ffffff', place(H(0.22, 0.15, -0.06), [0.1, -0.25, -0.06], k));
-      if (c.tag) S.gloss.add(keep('tag', tagShape), 'earL', '#ffffff', place(H(0.42, 0.03, 0.06), [0.1, -0.1, -0.08], k), c.tag);
+      if (c.tag) S.gloss.add(keep('tag', tagShape), 'earL', c.tint || '#ffd21f', place(H(0.42, 0.03, 0.06), [0.1, -0.1, -0.08], k), c.tag);
       tail(S.fur, [[0, y + 0.22 * L, -0.6 * L], [0, y + 0.14 * L, -0.7 * L], [0, y - 0.08 * L, -0.75 * L], [0, y - 0.34 * L, -0.74 * L]], 0.05 * L, 0.028 * L, c.coat);
-      S.fur.add(lump('brush', [{ a: [0, 0, 0], b: [0, -0.1, 0], r: 0.045, r2: 0.075 }, { a: [0, -0.1, 0], b: [0, -0.27, 0.01], r: 0.07, r2: 0.01 }], 0.042), 't3', c.brush || c.coat, place([0, y - 0.32 * L, -0.74 * L], [0, 0, 0], L));
+      S.fur.add(lump('brush', [{ a: [0, 0, 0], b: [0, -0.1, 0], r: 0.045, r2: 0.075 }, { a: [0, -0.1, 0], b: [0, -0.27, 0.01], r: 0.07, r2: 0.01 }], 0.042), 't3', c.coat, place([0, y - 0.32 * L, -0.74 * L], [0, 0, 0], L));
       if (c.bell) { const m = n0.map((v, i) => mix(v, n1[i], 0.62)); collar(S, m, 0.33, 0.95, c.bell); S.gloss.add(keep('bell', () => grade(spin([[0, 0.02], [0.09, 0.005], [0.115, 0], [0.085, 0.05], [0.075, 0.12], [0.05, 0.19], [0, 0.2]], seg(14)), '#b87410', '#fff0a8')), 'neck', '#ffc22e', place([0, m[1] - 0.44, m[2] + 0.23], [-0.1, 0, 0], 1.25)); }
       hoof(S, 'fl2L', c.hoof, F[2], big ? 1.4 : 1.05); hoof(S, 'bl2L', c.hoof, K[2], big ? 1.4 : 1.05);
     },
@@ -204,12 +204,11 @@ function dog(c) {
       { a: H(0.08, 0.135, 0.12), r: [0.04, 0.024, 0.03], c: C, j: 'head', m: true, k: 0.02 }, { a: H(0.13, -0.09, 0.1), r: [0.05, 0.05, 0.05], c: C, j: 'head', m: true, k: 0.04 }, { a: H(0, -0.165, 0.16), r: [0.06, 0.03, 0.11], rot: [0.15, 0, 0], c: B, j: 'jaw', k: 0.02 },
     ] }],
     more(S) {
-      eyes(S, eye, 0.064, { sheet: 'brown', lid: c.coat, yaw: 0.3, lash: null }); S.gloss.add(orb(12, 8), 'head', '#241c20', place(H(0, -0.015, 0.332), [-0.2, 0, 0], [0.05, 0.037, 0.034]));
+      eyes(S, eye, 0.064, { sheet: 'amber', lid: c.coat, yaw: 0.3, lash: null }); S.gloss.add(orb(12, 8), 'head', '#241c20', place(H(0, -0.015, 0.332), [-0.2, 0, 0], [0.05, 0.037, 0.034]));
       smile(S, H(0, -0.118, 0.17), [0.068, 0.034, 0.12], [-0.022, 0.14, 0.75, 0.042, 0.013, 0.085]);
-      S.fur.both(leaf(0.25, 0.19, { cup: 0.4, thick: 0.035, bend: -0.6, stem: 0.95, fat: 0.15, tip: 0.9, out: c.coat, inn: c.ear }), 'earL', '#ffffff', place(H(0.1, 0.12, -0.02), [0, 0.2, 0.95]));
-      collar(S, [0, 0.79, 0.315], 0.178, 0.6, '#e23b3b', 0.13); S.gloss.add(leaf(0.24, 0.32, { cup: -0.4, thick: 0.02, bend: 0.25, stem: 1, fat: 0.05, tip: 1, out: '#e23b3b' }), 'neck', '#ffffff', place([0, 0.735, 0.47], [-0.25, 0, -Math.PI / 2]));
+      S.fur.both(leaf(0.25, 0.2, { cup: 0.35, thick: 0.045, bend: -0.95, stem: 0.95, fat: 0.25, tip: 0.6, out: c.coat, inn: c.ear }), 'earL', '#ffffff', place(H(0.1, 0.13, -0.02), [0.75, 0.1, 0.62])); // stands up, then folds over
     },
-    locks: [{ at: [0, 0.52, 0.36], r: [0.13, 0.14, 0.12], n: 9, len: 0.15, wid: 0.06, flow: [0, -1, 0], lift: 0.25 }],
+    locks: [{ at: [0, 0.52, 0.36], r: [0.13, 0.14, 0.12], n: 9, len: 0.15, wid: 0.06, flow: [0, -1, 0], lift: 0.25 }, { at: [0, 0.72, 0.36], r: [0.17, 0.12, 0.16], n: 16, len: 0.17, wid: 0.07, flow: [0, -1, 0], fan: 1.5, lift: 0.3 }], // a white bib and ruff
   };
 }
 function cat(c) {
@@ -333,19 +332,17 @@ function butterfly() {
 /* ---------- coats ---------- */
 const blobs = // patches: balls of color [x, y, z, size] with wobbly edges; returns how far inside a point is
   (...l) => (x, y, z) => l.reduce((m, [a, b, c, r]) => Math.max(m, r - Math.hypot(x - a, y - b, z - c)), -1) + 0.045 * Math.sin(x * 11 + z * 7) * Math.cos(y * 9 + z * 5);
-const HOOF = '#4a3a34', KINDS = {
-  shadow: [bovine, false, { coat: '#3b373f', skin: '#413c44', ear: '#6b4c4e', nose: '#3a363e', tag: 'tagA', hoof: '#2f2a30' }],
-  sprout: [bovine, false, { coat: '#a14f2c', skin: '#ffd9c4', ear: '#e8a893', nose: '#f08f8f', lid: '#fff1de', sock: '#fff1de', hoof: HOOF, spots: ['#fff1de', blobs([0, 1.2, 0.88, 0.33], [0, 1.45, 0.72, 0.2], [0, 0.6, 0.5, 0.2])] }],
-  stormy: [bovine, false, { coat: '#9aa1b0', second: '#c9ced8', skin: '#d6d9e0', ear: '#d9aeb0', nose: '#6d6f7e', sock: '#c9ced8', hoof: '#4b4a55' }],
-  calf: [bovine, false, { coat: '#d99b58', second: '#eec794', skin: '#f8e0bf', ear: '#eab59b', nose: '#8a5b4c', sock: '#f3d6ab', hoof: HOOF, tag: 'tagB', grow: 1.14 }],
-  cowRed: [bovine, true, { coat: '#a3492a', skin: '#ffd9c4', ear: '#e8a893', nose: '#f08f8f', lid: '#fff1de', sock: '#fff1de', brush: '#fff1de', hoof: HOOF, tag: 'tagB', spots: ['#fff1de', blobs([0, 1.74, 1.5, 0.39], [0, 2.02, 1.3, 0.22], [0, 1.0, 0.8, 0.32])] }],
-  cowCream: [bovine, true, { coat: '#f6e4c4', second: '#fff3dc', skin: '#f9c6b4', ear: '#f5b8a6', nose: '#f0968f', hoof: '#a98868', bell: '#e23b3b' }],
-  cowSpot: [bovine, true, { coat: '#fffaf0', skin: '#ffc4b8', ear: '#ffb3a8', nose: '#f59a98', brush: '#37333a', hoof: HOOF, bell: '#2f7bff', spots: ['#37333a', blobs([0.3, 1.84, 1.24, 0.27], [-0.4, 1.5, 0.45, 0.4], [0.42, 1.42, -0.25, 0.42], [-0.3, 1.6, -0.72, 0.38], [0.36, 0.98, 0.74, 0.3], [0.25, 0.85, -0.85, 0.22], [0, 1.9, 0.75, 0.22])] }],
-  cowBlack: [bovine, true, { coat: '#3b373f', second: '#fffaf0', skin: '#6a5c62', ear: '#7d5a5c', nose: '#3a363e', hoof: '#2f2a30', tag: 'tagA' }],
+const HOOF = '#4a3a34', BLACK = { coat: '#322f36', skin: '#37333a', ear: '#4c3a3e', nose: '#2a272d', hoof: '#242126' }, KINDS = { // every cow and calf is all black; the ear tags tell the calves apart
+  shadow: [bovine, false, { ...BLACK, tag: 'tagA' }],
+  sprout: [bovine, false, { ...BLACK, tag: 'tagB', tint: '#7be06a' }],
+  stormy: [bovine, false, { ...BLACK, tag: 'tagA', tint: '#79c4ff' }],
+  calf: [bovine, false, { ...BLACK, tag: 'tagB', grow: 1.14 }],
+  cow: [bovine, true, { ...BLACK, tag: 'tagA' }],
+  cowBell: [bovine, true, { ...BLACK, bell: '#e23b3b' }],
   hen: [fowl, 'hen', { coat: '#c8642e', second: '#e89a52', skin: '#d9762f', sock: '#8a3b22', wing: '#a94a24' }],
   rooster: [fowl, 'rooster', { coat: '#b8382a', second: '#7a2620', skin: '#ffb02e', sock: '#b8382a', wing: '#8f2c22' }],
   chick: [fowl, 'chick', { coat: '#ffd83d', wing: '#ffc928' }],
-  dog: [dog, 0, { coat: '#35323b', second: '#fffaf0', sock: '#fffaf0', skin: '#c8793a', ear: '#5b4a50' }],
+  ryder: [dog, 0, { coat: '#2b292f', second: '#fffaf0', sock: '#fffaf0', ear: '#4a3d42', grow: 1.12 }],
   cat: [cat, 0, { coat: '#f09a3c', second: '#fff6e6', sock: '#fff6e6', spots: ['#c9662a', (x, y, z) => Math.min((Math.sin((z + Math.abs(x) * 0.5) * 34) - 0.45) * 0.04, (y - 0.42) * 0.3, z > 0.36 ? (y - 0.8) * 0.3 : z < -0.3 ? (0.84 - y) * 0.3 : 1)] }],
   pig: [pig, 0, { coat: '#ffaeb4', second: '#ff8f9e', ear: '#ff9aa8', hoof: '#8a5a55' }],
   horse: [horse, 0, { coat: '#b8672f', second: '#fff0d2', skin: '#8a5a46', ear: '#d99a78', sock: '#fff6e6', hoof: HOOF, halter: '#2f7bff' }],

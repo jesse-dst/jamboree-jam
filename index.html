@@ -11,25 +11,27 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=52">
+<!-- gives every script the same version number, so a browser never mixes old and new ones after an update -->
+<script type="importmap">{ "imports": { "./toon.js": "./toon.js?v=52", "./cast.js": "./cast.js?v=52", "./minigames.js": "./minigames.js?v=52", "./avatar.js": "./avatar.js?v=52", "./family.js": "./family.js?v=52", "./critters.js": "./critters.js?v=52", "./props.js": "./props.js?v=52", "./rides.js": "./rides.js?v=52", "./farm/core.js": "./farm/core.js?v=52", "./farm/map.js": "./farm/map.js?v=52", "./farm/land.js": "./farm/land.js?v=52", "./farm/stage.js": "./farm/stage.js?v=52" } }</script>
 <!-- fetch every script at once instead of one after the other; the addresses must match the imports exactly -->
-<link rel="modulepreload" href="app.js?v=51">
-<link rel="modulepreload" href="toon.js">
-<link rel="modulepreload" href="cast.js">
-<link rel="modulepreload" href="minigames.js">
-<link rel="modulepreload" href="avatar.js">
-<link rel="modulepreload" href="family.js">
+<link rel="modulepreload" href="app.js?v=52">
+<link rel="modulepreload" href="toon.js?v=52">
+<link rel="modulepreload" href="cast.js?v=52">
+<link rel="modulepreload" href="minigames.js?v=52">
+<link rel="modulepreload" href="avatar.js?v=52">
+<link rel="modulepreload" href="family.js?v=52">
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
-<link rel="modulepreload" href="stage.js?v=51">
-<link rel="modulepreload" href="props.js">
-<link rel="modulepreload" href="critters.js">
-<link rel="modulepreload" href="farm/ui.js?v=51">
-<link rel="modulepreload" href="farm/core.js">
-<link rel="modulepreload" href="farm/stage.js">
-<link rel="modulepreload" href="farm/map.js">
-<link rel="modulepreload" href="farm/land.js">
-<link rel="modulepreload" href="rides.js">
+<link rel="modulepreload" href="stage.js?v=52">
+<link rel="modulepreload" href="props.js?v=52">
+<link rel="modulepreload" href="critters.js?v=52">
+<link rel="modulepreload" href="farm/ui.js?v=52">
+<link rel="modulepreload" href="farm/core.js?v=52">
+<link rel="modulepreload" href="farm/stage.js?v=52">
+<link rel="modulepreload" href="farm/map.js?v=52">
+<link rel="modulepreload" href="farm/land.js?v=52">
+<link rel="modulepreload" href="rides.js?v=52">
 </head>
 <body>
 <div class="app" id="app" data-phase="setup">
@@ -194,6 +196,6 @@
   </div>
 </dialog>
 
-<script type="module" src="app.js?v=51"></script>
+<script type="module" src="app.js?v=52"></script>
 </body>
 </html>
