@@ -206,7 +206,20 @@ function canam() { // sporty red side-by-side: long springs, sharp nose, light b
   y.add(disc(0.014, 2.2, 6), '#fff6e6', PAINT, [-0.6, 2.8, -1.62], [0.1, 0, 0]).add(side([[-0.02, -0.16], [-0.5, 0], [-0.02, 0.16]], 0.03, 0.012), '#ffcf33', PAINT, [-0.6, 3.68, -1.52]);
   return { seat: { x: 0.38, y: 1.34, z: -0.22 }, wheels: [[0.95, 1.32, 0.66, w], [0.95, -1.22, 0.66, w]], body: y };
 }
-const KINDS = { tractor, tractorRed, truck, cart, mule, canam };
+function quad() { // 4-wheeler: a saddle to straddle, handlebars, fat tires and a rack at each end
+  const y = yard(), O = '#ff8a1f', K = '#33323a', w = wheel(0.54, 0.44, '#d9dee2', 'mud', O);
+  y.add(shell([[-1.2, 0.72, 0.44, 0.34, 0.08], [1.25, 0.72, 0.4, 0.34, 0.08]]), K, FLAT).add(box(0.34, 0.42, 0.5, 0.06), '#5a5963', METAL, [0, 0.9, 0.02]).both(disc(0.07, 0.62), K, FLAT, [0.4, 0.54, 0.92], ONX).both(disc(0.07, 0.62), K, FLAT, [0.4, 0.54, -0.92], ONX);
+  y.add(shell([[0.42, 1.2, 0.34, 0.36, 0.12, 0.8], [0.85, 1.16, 0.66, 0.44, 0.16, 0.8], [1.42, 0.98, 0.54, 0.34, 0.13, 0.8]], { roll: 0.1, deg: 50 }), O, PAINT).add(shell([[-1.42, 1.04, 0.66, 0.24, 0.1, 0.9], [-0.55, 1.0, 0.5, 0.3, 0.1, 0.9]], { roll: 0.08, deg: 50 }), O, PAINT);
+  y.both(arch(0.7, 0.2, 2.85, 0.5, 0.08), O, PAINT, [0.62, 0.54, 0.92]).both(arch(0.7, 0.3, 2.95, 0.5, 0.08), O, PAINT, [0.62, 0.54, -0.92]).both(box(0.36, 0.07, 0.72, 0.03), K, FLAT, [0.5, 0.5, 0.0]);
+  y.add(plump(0.5, 0.22, 1.15, 0.1), '#4a4852', FLAT, [0, 1.2, -0.42]).add(box(0.42, 0.12, 0.9, 0.04), K, FLAT, [0, 1.08, -0.42]);
+  y.add(disc(0.05, 0.6, 10), K, FLAT, [0, 1.52, 0.46], [-0.45, 0, 0]).add(bar([[-0.5, 1.74, 0.22], [-0.22, 1.8, 0.34], [0.22, 1.8, 0.34], [0.5, 1.74, 0.22]], 0.035, 0.1), STEEL, METAL).both(disc(0.058, 0.2, 10), '#26252a', FLAT, [0.48, 1.745, 0.23], [0, 0.4, -PI / 2]).add(box(0.24, 0.12, 0.14, 0.05), O, PAINT, [0, 1.82, 0.36], [-0.4, 0, 0]);
+  lamp(y, [0.2, 1.04, 1.4], 0.1); y.add(box(0.26, 0.12, 0.05, 0.03), '#232228', FLAT, [0, 0.86, 1.43]).both(box(0.16, 0.08, 0.05, 0.02), '#ff4a3a', LIGHT, [0.22, 1.06, -1.44]);
+  for (const [z, h] of [[1.0, 1.5], [-1.08, 1.34]]) { y.add(bar([[-0.42, h, z - 0.3], [-0.42, h, z + 0.3], [0.42, h, z + 0.3], [0.42, h, z - 0.3], [-0.42, h, z - 0.3]], 0.028, 0.08), K, FLAT); for (const x of [-0.2, 0, 0.2]) y.add(bar([[x, h, z - 0.3], [x, h, z + 0.3]], 0.02), K, FLAT); y.both(bar([[0.34, h, z], [0.28, h - 0.3, z]], 0.025), K, FLAT); }
+  y.add(bar([[-0.3, 0.66, 1.3], [-0.32, 0.72, 1.62], [0.32, 0.72, 1.62], [0.3, 0.66, 1.3]], 0.04, 0.1), K, FLAT).add(bar([[-0.24, 0.72, 1.6], [-0.2, 1.06, 1.56], [0.2, 1.06, 1.56], [0.24, 0.72, 1.6]], 0.03, 0.08), K, FLAT);
+  y.add(disc(0.06, 0.5, 12), STEEL, METAL, [0.26, 0.86, -1.3], [PI / 2, 0, 0]).add(plump(0.5, 0.26, 0.36, 0.06), '#e8bc4c', FLAT, [0, 1.5, -1.08]);
+  return { seat: { x: 0, y: 1.42, z: -0.36 }, wheels: [[0.72, 0.92, 0.54, w], [0.72, -0.92, 0.54, w]], body: y };
+}
+const KINDS = { tractor, tractorRed, truck, quad, cart, mule, canam };
 
 const built = new Map(), one = new T.Matrix4();
 export function makeRide(kind) {

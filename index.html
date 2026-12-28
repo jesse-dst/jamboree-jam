@@ -11,36 +11,36 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=55">
-<link rel="stylesheet" href="quick/quick.css?v=55">
-<link rel="stylesheet" href="quick/skill.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="quick/quick.css?v=56">
+<link rel="stylesheet" href="quick/skill.css?v=56">
 <!-- gives every script the same version number, so a browser never mixes old and new ones after an update -->
-<script type="importmap">{ "imports": { "./toon.js": "./toon.js?v=55", "./cast.js": "./cast.js?v=55", "./minigames.js": "./minigames.js?v=55", "./avatar.js": "./avatar.js?v=55", "./family.js": "./family.js?v=55", "./critters.js": "./critters.js?v=55", "./props.js": "./props.js?v=55", "./rides.js": "./rides.js?v=55", "./farm/core.js": "./farm/core.js?v=55", "./farm/map.js": "./farm/map.js?v=55", "./farm/land.js": "./farm/land.js?v=55", "./farm/stage.js": "./farm/stage.js?v=55", "./farm/flat.js": "./farm/flat.js?v=55", "./room.js": "./room.js?v=55", "./lobby.js": "./lobby.js?v=55", "./quick/rules.js": "./quick/rules.js?v=55", "./quick/play.js": "./quick/play.js?v=55", "./quick/ui.js": "./quick/ui.js?v=55", "./quick/turn.js": "./quick/turn.js?v=55", "./quick/skill.js": "./quick/skill.js?v=55" } }</script>
+<script type="importmap">{ "imports": { "./toon.js": "./toon.js?v=56", "./cast.js": "./cast.js?v=56", "./minigames.js": "./minigames.js?v=56", "./avatar.js": "./avatar.js?v=56", "./family.js": "./family.js?v=56", "./critters.js": "./critters.js?v=56", "./props.js": "./props.js?v=56", "./rides.js": "./rides.js?v=56", "./farm/core.js": "./farm/core.js?v=56", "./farm/map.js": "./farm/map.js?v=56", "./farm/land.js": "./farm/land.js?v=56", "./farm/stage.js": "./farm/stage.js?v=56", "./farm/flat.js": "./farm/flat.js?v=56", "./room.js": "./room.js?v=56", "./lobby.js": "./lobby.js?v=56", "./quick/rules.js": "./quick/rules.js?v=56", "./quick/play.js": "./quick/play.js?v=56", "./quick/ui.js": "./quick/ui.js?v=56", "./quick/turn.js": "./quick/turn.js?v=56", "./quick/skill.js": "./quick/skill.js?v=56" } }</script>
 <!-- fetch every script at once instead of one after the other; the addresses must match the imports exactly -->
-<link rel="modulepreload" href="app.js?v=55">
-<link rel="modulepreload" href="toon.js?v=55">
-<link rel="modulepreload" href="cast.js?v=55">
-<link rel="modulepreload" href="minigames.js?v=55">
-<link rel="modulepreload" href="avatar.js?v=55">
-<link rel="modulepreload" href="family.js?v=55">
+<link rel="modulepreload" href="app.js?v=56">
+<link rel="modulepreload" href="toon.js?v=56">
+<link rel="modulepreload" href="cast.js?v=56">
+<link rel="modulepreload" href="minigames.js?v=56">
+<link rel="modulepreload" href="avatar.js?v=56">
+<link rel="modulepreload" href="family.js?v=56">
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
-<link rel="modulepreload" href="stage.js?v=55">
-<link rel="modulepreload" href="props.js?v=55">
-<link rel="modulepreload" href="critters.js?v=55">
-<link rel="modulepreload" href="farm/ui.js?v=55">
-<link rel="modulepreload" href="farm/core.js?v=55">
-<link rel="modulepreload" href="farm/stage.js?v=55">
-<link rel="modulepreload" href="farm/map.js?v=55">
-<link rel="modulepreload" href="farm/land.js?v=55">
-<link rel="modulepreload" href="rides.js?v=55">
-<link rel="modulepreload" href="room.js?v=55">
-<link rel="modulepreload" href="lobby.js?v=55">
-<link rel="modulepreload" href="quick/rules.js?v=55">
-<link rel="modulepreload" href="quick/play.js?v=55">
-<link rel="modulepreload" href="quick/ui.js?v=55">
-<link rel="modulepreload" href="quick/turn.js?v=55">
-<link rel="modulepreload" href="quick/skill.js?v=55">
+<link rel="modulepreload" href="stage.js?v=56">
+<link rel="modulepreload" href="props.js?v=56">
+<link rel="modulepreload" href="critters.js?v=56">
+<link rel="modulepreload" href="farm/ui.js?v=56">
+<link rel="modulepreload" href="farm/core.js?v=56">
+<link rel="modulepreload" href="farm/stage.js?v=56">
+<link rel="modulepreload" href="farm/map.js?v=56">
+<link rel="modulepreload" href="farm/land.js?v=56">
+<link rel="modulepreload" href="rides.js?v=56">
+<link rel="modulepreload" href="room.js?v=56">
+<link rel="modulepreload" href="lobby.js?v=56">
+<link rel="modulepreload" href="quick/rules.js?v=56">
+<link rel="modulepreload" href="quick/play.js?v=56">
+<link rel="modulepreload" href="quick/ui.js?v=56">
+<link rel="modulepreload" href="quick/turn.js?v=56">
+<link rel="modulepreload" href="quick/skill.js?v=56">
 </head>
 <body>
 <div class="app" id="app" data-phase="setup">
@@ -138,11 +138,11 @@
         <div class="fkey" id="fKey" hidden>
           <ul class="how">
             <li><i class="hi star"></i>Most stars wins. A star costs 20 coins.</li>
-            <li><i class="hi gear cart"></i>Get a cart. Most stars and coins are out on the farm.</li>
+            <li><i class="hi gear cart"></i>Get a ride. Most stars and coins are out on the farm.</li>
             <li><i class="hi ic snack"></i>Eat a snack to roll one more die.</li>
           </ul>
           <span><i class="ln" style="--c:#4fb4ff"></i>Walk</span>
-          <span><i class="ln" style="--c:#ffd23f"></i>Cart, mule or Can-Am</span>
+          <span><i class="ln" style="--c:#ffd23f"></i>Any ride</span>
           <span><i class="ln" style="--c:#35c964"></i>Tractor</span>
           <span><i class="ln" style="--c:#ff8a3d"></i>Feed truck</span>
           <span><i class="sp" style="--c:#2473ff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#ffc52e"/><path d="M12 18V8M12 10l-3-2M12 10l3-2M12 13.5l-3.5-2M12 13.5l3.5-2" fill="none" stroke="#8a4b00" stroke-width="2.2" stroke-linecap="round"/></svg></i>3 coins</span>
@@ -253,6 +253,6 @@
 </dialog>
 
 <script src="vendor/qrcode.min.js" defer></script>
-<script type="module" src="app.js?v=55"></script>
+<script type="module" src="app.js?v=56"></script>
 </body>
 </html>

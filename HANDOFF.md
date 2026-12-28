@@ -43,7 +43,9 @@ dev/                             test pages and tools; dev/PLAN.md is the art di
 
 ## Good to know
 - How phones stay the same: the server only hands out a seed and numbers the answers. Every phone plays the whole game itself with the same luck and the same answers. So **nothing that changes the game may use `Math.random`, the clock or the screen size**: use `G.rng`. And every question to a player goes through `questions()` in `farm/ui.js`.
-- What pulls people off the walking paths (Dec 28 2026, after the family found that the stars stayed there): only the first star is close to Home (`near` in `farm/core.js`), the three farthest places have double stars, blue spaces out there pay 6 coins instead of 3 (type `rich`, two coins on them), a golf cart costs 10. 28 of the spaces are surprises.
+- What pulls people off the walking paths (Dec 28 2026, after the family found that the stars stayed there): only the first star is close to Home (`near` in `farm/core.js`), the three farthest places have double stars, blue spaces out there pay 6 coins instead of 3 (type `rich`, two coins on them), and rides are cheap. 28 of the spaces are surprises.
+- Rides (`VEHICLES` in `farm/core.js`): 4-Wheeler 10 coins, Golf Cart 15, Pappy's Mule 20, Can-Am 30. The more it costs, the higher its extra dice go (6, 8, 10, two times 10), and only a better ride than your own is offered.
+- Cow roundup: a surprise that can only come up while somebody has a calf. Everybody with one loses it and starts from the Cow Pen. While nobody has one, `shadow` (one player goes to the pen) can come up instead.
 - There is no energy any more: the family found it confusing. A snack does one thing: eaten before you roll, it is one more six-sided die.
 - Rooms keep first names and moves only, never photos, and are deleted a day after the last use.
 - Guests: tap a guest's picture (the one with a pencil) to pick one of eight characters and a color. The eight are `GUESTS` in `cast.js`; their names in the picker are `GUESTS` in `app.js`. A photo sets a guest's skin and hair.

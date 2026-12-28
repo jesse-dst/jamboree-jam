@@ -99,11 +99,14 @@ export const LOCS = {
   BARN: { name: 'Hay Barn', short: 'Hay Barn' },
 };
 export const placeName = loc => (LOCS[loc].the ? 'the ' : '') + LOCS[loc].name; // for the middle of a sentence
+// extra: the dice a ride adds to your own. The more it costs, the higher they go.
 export const VEHICLES = {
-  cart: { name: 'Golf Cart', cost: 10, dice: 2 },
-  mule: { name: "Pappy's Mule", cost: 10, dice: 2 },
-  canam: { name: 'Can-Am', cost: 30, dice: 3 },
+  quad: { name: '4-Wheeler', cost: 10, extra: [6] },
+  cart: { name: 'Golf Cart', cost: 15, extra: [8] },
+  mule: { name: "Pappy's Mule", cost: 20, extra: [10] },
+  canam: { name: 'Can-Am', cost: 30, extra: [10, 10] },
 };
+const OWN = 10, reach = key => VEHICLES[key].extra.reduce((s, n) => s + n, OWN); // the most one roll can bring with it
 // turns 0 = stays for the whole game.
 export const ALLIES = {
   shadow: { name: 'Shadow', cost: 10, sides: 10, cow: true, turns: 3 },
@@ -182,7 +185,7 @@ export function canUse(p, road) {
   if (road === 'field') return p.tractor;
   return p.truck;
 }
-const NEED = { drive: 'a cart', field: 'a tractor', truck: 'the feed truck' };
+const NEED = { drive: 'a ride', field: 'a tractor', truck: 'the feed truck' };
 export const needFor = road => NEED[road] || '';
 
 // Fewest spaces from one space to every other. ok(edge) says which roads count.
@@ -192,7 +195,7 @@ export function hops(board, from, ok = () => true) {
   return d;
 }
 // What the arrows at a fork say: a named place down each road, never the same one twice and all as near as possible, and how far the closest star is.
-// While no star can be reached yet, the closest place that sells a ride is marked instead.
+// While no star can be reached yet, the closest place that sells a ride is marked instead: the Garage, or Pappy's Mule for somebody who has the coins.
 export function arrows(G, p, edges) {
   const B = G.board, all = Object.keys(LOCS), ways = edges.map(e => { const d = hops(B, e.to, q => q.to !== p.node && canUse(p, q.road)); return { ...e, far: loc => 1 + d[B.byKey[loc].id] }; });
   const near = ways.map(w => {
@@ -203,7 +206,7 @@ export function arrows(G, p, edges) {
   (function name(i, used, sum) { if (sum >= best) return; if (i === ways.length) { best = sum; names = used; return; } for (const [l, n] of near[i]) if (!used.includes(l)) name(i + 1, [...used, l], sum + n); })(0, [], 0);
   const list = ways.map((w, i) => ({ to: w.to, road: w.road, toward: names[i] }));
   const mark = (key, locs) => { const n = ways.map(w => Math.min(...locs.map(w.far))), least = Math.min(...n); if (least < Infinity) list[n.indexOf(least)][key] = least; return least < Infinity; };
-  if (!mark('star', G.stars.map(s => s.loc)) && !p.vehicle) mark('cart', ['G', 'PM']);
+  if (!mark('star', G.stars.map(s => s.loc)) && !p.vehicle) mark('ride', p.coins < VEHICLES.mule.cost ? ['G'] : ['G', 'PM']);
   return list;
 }
 
@@ -240,8 +243,8 @@ function placeStar(G, replace) {
 }
 
 export function diceFor(p) {
-  const list = []; const n = p.vehicle ? VEHICLES[p.vehicle].dice : 1;
-  for (let i = 0; i < n; i++) list.push({ sides: 10, who: i === 0 ? 'You' : VEHICLES[p.vehicle].name });
+  const list = [{ sides: OWN, who: 'You' }];
+  if (p.vehicle) for (const sides of VEHICLES[p.vehicle].extra) list.push({ sides, who: VEHICLES[p.vehicle].name });
   if (p.ally && !(ALLIES[p.ally.key].cow && p.vehicle)) list.push({ sides: ALLIES[p.ally.key].sides, who: ALLIES[p.ally.key].name, ally: true });
   return list;
 }
@@ -350,10 +353,10 @@ async function arrive(G, host, p, atStart) {
   }
   const o = []; let dear = '';
   const sell = (id, label, cost, sub) => { if (p.coins >= cost) o.push({ id, label, cost, sub }); else dear ||= `${label} costs ${cost} coins`; };
-  const veh = key => sell('v:' + key, VEHICLES[key].name, VEHICLES[key].cost, `Roll ${VEHICLES[key].dice} dice and drive yellow roads`);
+  const veh = key => { if (!p.vehicle || VEHICLES[key].cost > VEHICLES[p.vehicle].cost) sell('v:' + key, VEHICLES[key].name, VEHICLES[key].cost, `${VEHICLES[key].extra.length + 1} dice, up to ${reach(key)} spaces`); }; // only ever a better one
   const ally = key => { const a = ALLIES[key]; if (!(p.ally && p.ally.key === key) && !(a.cow && p.vehicle)) sell('a:' + key, a.name, a.cost, `Up to ${a.sides} more spaces ${a.turns ? `for ${a.turns} turns` : 'all game'}`); };
-  if (loc === 'G') { if (!p.vehicle) veh('cart'); if (p.vehicle !== 'canam') veh('canam'); }
-  if (loc === 'PM' && !p.vehicle) veh('mule');
+  if (loc === 'G') { veh('quad'); veh('cart'); veh('canam'); }
+  if (loc === 'PM') veh('mule');
   if (loc === 'R') ally('ryder');
   if (loc === 'CP') { ally('shadow'); ally('sprout'); ally('stormy'); }
   if (loc === 'RL' && p.snacks) { o.push({ id: 't:1', label: 'Feed them 1 snack', sub: `+${RULES.feed} coins` }); if (p.snacks > 1) o.push({ id: 't:' + p.snacks, label: `Feed them all ${p.snacks}`, sub: `+${RULES.feed * p.snacks} coins` }); }
@@ -363,12 +366,12 @@ async function arrive(G, host, p, atStart) {
   if (!o.length) { if (!dear || atStart || p.vehicle || (loc !== 'G' && loc !== 'PM')) return dear; await host.note(p, dear, 'info'); return ''; } // the arrows led here, so say why nothing happens
   const helper = o.some(q => q.id[0] === 'a');
   o.push({ id: 'skip', label: 'Keep going' });
-  const a = await host.choose(p, { title: L.name, text: loc === 'RL' ? 'They love snacks, and pay for them.' : helper ? `${loc === 'CP' ? 'A calf' : 'A helper'} rolls one more die with you.` : loc === 'G' || loc === 'PM' ? 'Yellow roads lead to more stars and coins.' : 'Want anything here?', options: o });
+  const a = await host.choose(p, { title: L.name, text: loc === 'RL' ? 'They love snacks, and pay for them.' : helper ? `${loc === 'CP' ? 'A calf' : 'A helper'} rolls one more die with you.` : loc === 'G' || loc === 'PM' ? (p.vehicle ? 'A faster ride goes farther every turn.' : 'Yellow roads lead to more stars and coins.') : 'Want anything here?', options: o });
   if (a.startsWith('v:')) {
     const key = a.slice(2); p.coins -= VEHICLES[key].cost; p.vehicle = key;
     let extra = '';
     if (p.ally && ALLIES[p.ally.key].cow) { extra = ` ${ALLIES[p.ally.key].name} stays behind.`; p.ally = null; }
-    await host.note(p, `${p.name} gets ${key === 'mule' ? '' : 'the '}${VEHICLES[key].name}. ${VEHICLES[key].dice} dice and yellow roads are open.${extra}`, 'good');
+    await host.note(p, `${p.name} gets ${key === 'mule' ? '' : 'the '}${VEHICLES[key].name}. ${VEHICLES[key].extra.length + 1} dice and yellow roads are open.${extra}`, 'good');
   } else if (a.startsWith('a:')) {
     const key = a.slice(2); p.coins -= ALLIES[key].cost; p.ally = { key, turns: ALLIES[key].turns };
     await host.note(p, `${ALLIES[key].name} joins ${p.name}.`, 'good');
@@ -401,17 +404,23 @@ async function crossing(G, host, p) {
 }
 
 const EVENTS = [
-  { id: 'shadow', w: 2 }, { id: 'pool', w: 2 }, { id: 'storm', w: 2 }, { id: 'coins', w: 3 }, { id: 'lose', w: 2 },
+  { id: 'shadow', w: 2 }, { id: 'cows', w: 8 }, { id: 'pool', w: 2 }, { id: 'storm', w: 2 }, { id: 'coins', w: 3 }, { id: 'lose', w: 2 },
   { id: 'keys', w: 2 }, { id: 'snacks', w: 2 }, { id: 'raccoon', w: 2 },
 ];
 async function event(G, host, p) {
   const B = G.board;
-  let t = G.rng() * EVENTS.reduce((s, e) => s + e.w, 0), ev = EVENTS[0];
-  for (const e of EVENTS) { t -= e.w; if (t <= 0) { ev = e; break; } }
+  const cows = G.players.filter(q => q.ally && ALLIES[q.ally.key].cow), all = EVENTS.filter(e => e.id !== (cows.length ? 'shadow' : 'cows')); // the roundup needs somebody with a cow
+  let t = G.rng() * all.reduce((s, e) => s + e.w, 0), ev = all[0];
+  for (const e of all) { t -= e.w; if (t <= 0) { ev = e; break; } }
   switch (ev.id) {
     case 'shadow':
       await host.event(p, 'Shadow got out', `${p.name} has to go put her back in the cow pen.`, 'bad');
       p.node = B.byKey.CP.id; p.prev = null; p.fieldFrom = null; await host.teleport([p]); return true;
+    case 'cows': {
+      await host.event(p, 'Cow roundup', `${cows.length < 3 ? cows.map(q => q.name).join(' and ') : 'Everybody with a cow'} must put ${cows.length > 1 ? 'their cows' : 'the cow'} back in the pen and start from there.`, 'bad');
+      for (const q of cows) { q.ally = null; q.node = B.byKey.CP.id; q.prev = null; q.fieldFrom = null; }
+      await host.teleport(cows); return cows.includes(p);
+    }
     case 'pool': {
       const c = 5;
       await host.event(p, 'Pool party', `Everybody heads to the pool. +${c} coins and a snack each.`, 'good');
@@ -427,8 +436,8 @@ async function event(G, host, p) {
     case 'coins': { const c = 5 + ri(G, 6); gain(p, c); await host.event(p, 'Lucky find', `${p.name} finds ${c} coins in the hay.`, 'good'); return false; }
     case 'lose': { const c = -gain(p, -5); await host.event(p, 'Flat tire', c ? `${p.name} pays ${c} coins to fix it.` : `${p.name} has no coins to lose.`, 'bad'); return false; }
     case 'keys': { // a free way off the walking paths
-      const cow = p.ally && ALLIES[p.ally.key].cow; if (p.vehicle || cow) { gain(p, 6); await host.event(p, 'Lost keys', `${p.name} finds them and gets 6 coins.`, 'good'); return false; }
-      p.vehicle = 'cart'; await host.event(p, 'Free golf cart', `Somebody left the keys in it. ${p.name} can drive yellow roads now.`, 'good'); return false;
+      if (cows.includes(p) || (p.vehicle && p.vehicle !== 'quad')) { gain(p, 6); await host.event(p, 'Lost keys', `${p.name} finds them and gets 6 coins.`, 'good'); return false; }
+      const had = p.vehicle; p.vehicle = 'cart'; await host.event(p, 'Free golf cart', `Somebody left the keys in it. ${p.name} ${had ? 'trades in the 4-Wheeler' : 'can drive yellow roads now'}.`, 'good'); return false;
     }
     case 'snacks': addSnacks(p, 2); await host.event(p, 'Snack stash', `${p.name} finds 2 snacks.`, 'good'); return false;
     default: { const had = p.snacks > 0, c = had ? 0 : -gain(p, -3); if (had) p.snacks--; await host.event(p, 'Raccoon', c ? `It runs off with ${c} coins.` : had ? `It runs off with ${p.name}'s snack.` : 'It finds nothing to take.', 'bad'); return false; }

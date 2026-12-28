@@ -120,7 +120,7 @@ export async function createFarm(api) {
     const out = {};
     if (o.dice) {
       const row = el('div', 'fdice');
-      out.dice = o.dice.map(d => { const w = el('div', 'dw'), f = el('div', 'die' + (d.snack ? ' snk' : d.ally ? ' ally' : d.who !== 'You' ? ' veh' : ''), d.value != null ? String(d.value) : '?'); w.append(f, el('small', '', d.who === 'You' ? `1-${d.sides}` : d.who)); row.append(w); return f; });
+      out.dice = o.dice.map(d => { const w = el('div', 'dw'), f = el('div', 'die' + (d.snack ? ' snk' : d.ally ? ' ally' : d.who !== 'You' ? ' veh' : ''), d.value != null ? String(d.value) : '?'); w.append(f, el('small', '', d.ally || d.snack ? d.who : `1-${d.sides}`)); row.append(w); return f; });
       box.append(row);
     }
     if (o.msg) { const m = el('div', 'fmsg'); m.append(el('b', '', o.msg)); if (o.sub) m.append(el('small', '', o.sub)); box.append(m); }
@@ -206,9 +206,9 @@ export async function createFarm(api) {
         turn(p, { msg: `Which way? ${left} to go`, sub: shut.length ? `${ROAD_WORD[shut[0]]} roads need ${needFor(shut[0])}` : 'Tap an arrow on the board' });
         const done = to => { dropArrows(); sfx.pop(); turn(p, { msg: `${left} to go` }); res(to); };
         const items = ways.map((o, i) => {
-          const b = el('button', 'farr'), ic = el('span', 'ai'), al = el('span', 'al', LOCS[o.toward].short), far = o.star || o.cart; b.type = 'button'; b.dataset.num = i + 1; b.style.setProperty('--c', ROAD[o.road]); ic.innerHTML = ARROW;
+          const b = el('button', 'farr'), ic = el('span', 'ai'), al = el('span', 'al', LOCS[o.toward].short), far = o.star || o.ride; b.type = 'button'; b.dataset.num = i + 1; b.style.setProperty('--c', ROAD[o.road]); ic.innerHTML = ARROW;
           if (far) { const g = el('span', 'as'); g.innerHTML = o.star ? STAR : '<i class="gear cart"></i>'; g.append(String(far)); al.append(g); }
-          b.append(ic, al); b.setAttribute('aria-label', `Go toward ${placeName(o.toward)}${far ? `, ${o.star ? 'star' : 'golf cart'} in ${far} spaces` : ''}`);
+          b.append(ic, al); b.setAttribute('aria-label', `Go toward ${placeName(o.toward)}${far ? `, ${o.star ? 'star' : 'ride'} in ${far} spaces` : ''}`);
           b.addEventListener('click', () => done(o.to)); $('#fArrows').append(b);
           return { o, b, ic, w: b.offsetWidth, h: b.offsetHeight, x: 0, y: 0 };
         });

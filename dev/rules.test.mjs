@@ -1,7 +1,7 @@
 // The rules on their own, no screen: node --test dev/rules.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBoard, createGame, rollOrder, takeTurn, arrows, award, miniPrize, canUse, pickMini, standings, matchup, lcg, RULES, ALLIES, VEHICLES, LOCS } from '../farm/core.js';
+import { buildBoard, createGame, rollOrder, takeTurn, diceFor, arrows, award, miniPrize, canUse, pickMini, standings, matchup, lcg, RULES, ALLIES, VEHICLES, LOCS } from '../farm/core.js';
 import { QUICK, QUICK_IDS } from '../quick/rules.js';
 
 const board = buildBoard();
@@ -25,13 +25,16 @@ function legal(G, was) {
 
 // Somebody who taps at random. Every question the rules ask has to be answerable.
 function randomHost(G) {
-  const pick = l => l[Math.floor(G.rng() * l.length)], seen = {};
+  const pick = l => l[Math.floor(G.rng() * l.length)], seen = {}, cows = () => G.players.filter(p => p.ally && ALLIES[p.ally.key].cow); let pen = null;
   const host = new Proxy({
     choose(p, q) {
       assert.ok(q.title && q.text && q.options.length > 1 && q.options.length <= 9, 'a card with 2 to 9 choices, so number keys reach them all: ' + q.title);
       assert.equal(new Set(q.options.map(o => o.id)).size, q.options.length); for (const o of q.options) assert.ok(!(o.cost > p.coins), `${p.name} cannot pay for ${o.label}`);
+      for (const o of q.options) if (o.id.startsWith('v:')) assert.ok(!p.vehicle || o.cost > VEHICLES[p.vehicle].cost, 'only a better ride is for sale');
       return pick(q.options).id;
     },
+    event(p, title) { if (title === 'Shadow got out') assert.equal(cows().length, 0); if (title === 'Cow roundup') { pen = cows(); assert.ok(pen.length); seen.roundup = (seen.roundup || 0) + 1; } },
+    teleport(list) { if (!pen) return; assert.deepEqual(list, pen, 'everybody with a cow goes, nobody else'); for (const p of pen) assert.ok(p.node === board.byKey.CP.id && !p.ally); pen = null; },
     direction(p, ways, left) {
       assert.ok(ways.length > 1 && left > 0); for (const w of ways) assert.ok(canUse(p, w.road));
       return pick(ways).to;
@@ -55,7 +58,7 @@ for (const mini of ['mario', 'quick']) test(`300 random games stay legal and end
     if (mini === 'quick') { const n = G.players.map(p => G.vs[p.id] || 0); assert.ok(Math.max(...n) - Math.min(...n) <= 2, 'everybody gets about as many match-ups: ' + n); }
     for (const k in seen) all[k] = (all[k] || 0) + seen[k];
   }
-  for (const k of ['choose', 'direction', 'starBought', 'starMoved', 'event', 'teleport', 'duel', 'round', 'space', 'note', 'snack', ...(mini === 'quick' ? QUICK_IDS.map(k => 'quick ' + k) : [])]) assert.ok(all[k] > 20, `${k} came up ${all[k]} times`);
+  for (const k of ['choose', 'direction', 'starBought', 'starMoved', 'event', 'teleport', 'duel', 'round', 'space', 'note', 'snack', 'roundup', ...(mini === 'quick' ? QUICK_IDS.map(k => 'quick ' + k) : [])]) assert.ok(all[k] > 20, `${k} came up ${all[k]} times`);
 });
 
 test('every quick game: 2,000 random matches end, both seats win about as often, and saying the same moves again gives the same match', async () => {
@@ -82,6 +85,11 @@ test('phones in a room: the same seed and the same answers give the same game', 
   }
 });
 
+test('the more a ride costs, the higher it rolls', () => {
+  const by = Object.entries(VEHICLES).sort((a, b) => a[1].cost - b[1].cost), top = by.map(([vehicle]) => diceFor({ vehicle }).reduce((s, d) => s + d.sides, 0));
+  assert.deepEqual(by.map(([k, v]) => [k, v.cost]), [['quad', 10], ['cart', 15], ['mule', 20], ['canam', 30]]); assert.deepEqual(top, [16, 18, 20, 30]); assert.equal(diceFor({}).length, 1);
+});
+
 test('no two arrows say the same, and the star count is right', () => {
   const G = createGame({ players: family(5), rng: seeded(5), board }), p = G.players[0];
   for (let gear = 0; gear < 8; gear++) {
@@ -90,7 +98,7 @@ test('no two arrows say the same, and the star count is right', () => {
       p.node = n.id; const edges = n.nb.filter(e => canUse(p, e.road)); if (edges.length < 2 || n.loc === star) continue;
       G.stars = [{ loc: star, value: 1, age: 0 }]; const ways = arrows(G, p, edges), names = ways.map(w => w.toward), way = ways.find(w => w.star);
       assert.equal(new Set(names).size, names.length, `${n.key || n.id}, gear ${gear}: ${names}`); assert.ok(names.every(l => LOCS[l]), `${n.key || n.id}, gear ${gear}: ${names}`);
-      assert.ok(ways.filter(w => w.star || w.cart).length <= 1); if (gear === 7) assert.ok(way, `${n.key || n.id} to ${star}`);
+      assert.ok(ways.filter(w => w.star || w.ride).length <= 1); if (gear === 7) assert.ok(way, `${n.key || n.id} to ${star}`);
       if (!way) continue;
       // Walk it: from the arrow, some route really gets there in that many spaces.
       let here = new Set([way.to]); for (let i = 1; i < way.star; i++) here = new Set([...here].flatMap(id => board.nodes[id].nb.filter(e => canUse(p, e.road) && e.to !== p.node).map(e => e.to)));
