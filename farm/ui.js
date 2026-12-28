@@ -302,7 +302,7 @@ export async function createFarm(api) {
   // In a room the leader's screen runs it, and the others see who plays what.
   async function minigame() {
     turn(null); shown = null; sync(); api.status(null, 'Mini-game time'); stage.rest(true);
-    const [id, kind] = await ask(null, resolve => {
+    const said = await ask(null, resolve => {
       const card = overlay('mg'), head = el('div', 'mgh'), kinds = el('div', 'mgk'), body = el('div', 'mgb'), info = el('p', 'mgi'), foot = el('div', 'mgf'), prize = miniPrize(G);
       head.append(el('h3', '', `Round ${G.round} mini-game`)); if (doubled(G)) head.append(el('span', 'dbl', 'Double coins'));
       const spin = btn('Spin again'), skip = btn('No winner'), done = btn('Give the coins', 'primary');
@@ -357,7 +357,7 @@ export async function createFarm(api) {
       spin.addEventListener('click', roll); skip.addEventListener('click', () => finish(null)); done.addEventListener('click', () => finish(winner));
       if (net && kept?.r === G.round) setKind(kept.kind, kept); else roll(); return closeOverlay;
     }, wait => { if (wait.length) showing(kept?.r === G.round ? kept : null); });
-    closeOverlay(); stage.rest(false); G.lastMini = kind; return id;
+    closeOverlay(); stage.rest(false); G.lastMini = said?.[1]; return said?.[0];
   }
   // What the phones without the controls see of a mini-game.
   function showing(v) {
@@ -464,11 +464,13 @@ export async function createFarm(api) {
   function catchUp() { missed = false; dropArrows(); quick.close(); closeOverlay(); signDown(); stage.rest(false); shown = null; for (const p of G.players) stage.place(p.id, p.node); sync(); }
   async function skipped(k, a) {
     missed = true; if (!ASKS[k]) return; const l = await mine(Promise.all(Array.from({ length: ASKS[k](...a) }, () => net.when(net.next()))));
-    if (k === 'move') return l; if (k === 'intro') return 'play'; if (k === 'minigame') { G.lastMini = l[0][1]; return l[0][0]; } return l[0];
+    if (k === 'move') return l; if (k === 'intro') return 'play'; if (k === 'minigame') { G.lastMini = l[0]?.[1]; return l[0]?.[0]; } return l[0];
   }
   async function run() {
     const now = () => { if (missed) catchUp(); }, host = { sync() { if (behind()) { missed = true; return; } now(); if (!G.over) spotlight(current(G).id); sync(); } };
-    for (const k of Object.keys(H)) host[k] = (...a) => { if (behind()) return skipped(k, a); now(); return mine(H[k](...a)); };
+    // What comes over the line is checked the same way on every phone: an answer nobody could have picked counts as the last choice, which is always to pass.
+    const fair = { choose: (v, [, q]) => (q.options.some(o => o.id === v) ? v : q.options.at(-1).id), minigame: v => (G.players.some(p => p.id === v) ? v : null) };
+    for (const k of Object.keys(H)) host[k] = async (...a) => { let v; if (behind()) v = await skipped(k, a); else { now(); v = await mine(H[k](...a)); } return fair[k] ? fair[k](v, a) : v; };
     if (!behind()) await howTo(); await rollOrder(G, host);
     for (const s of G.stars) await host.starMoved(s);
     while (!G.over) await takeTurn(G, host);

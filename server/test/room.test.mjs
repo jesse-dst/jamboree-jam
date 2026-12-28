@@ -80,14 +80,14 @@ describe('rooms', { concurrency: true }, () => {
     assert.deepEqual(r.members, [{ id: dad.id, name: 'Dad', online: true, watch: false }, { id: ky.id, name: 'Ky', online: false, watch: false }, { id: tv.id, name: 'TV', online: false, watch: true }]);
     assert.deepEqual(r.players.map(({ id, ...q }) => q), [{ by: dad.id, name: 'Dad', who: 'dad', guest: 2, look: 5 }, { by: ky.id, name: 'Ky', who: null, guest: 6, look: 6 }]);
     assert.ok(!JSON.stringify(p.got).includes(ky.key));
-    const { status, headers, at, ...info } = await api('/' + dad.code); assert.deepEqual(info, { code: dad.code, phase: 'lobby', players: ['Dad', 'Ky'], online: 1 }); assert.ok(Math.abs(Date.now() - at) < 5000);
+    const { status, headers, at, ...info } = await api('/' + dad.code); assert.deepEqual(info, { code: dad.code, phase: 'lobby', players: 2, online: 1 }); assert.ok(Math.abs(Date.now() - at) < 5000);
   });
 
   test('names are cleaned, and bad ones are refused', async () => {
-    const { code } = await make('Grandma\u200b\n Carol'); assert.deepEqual((await api('/' + code)).players, ['Grandma Ca']);
+    const { code } = await make('Grandma\u200b\n Carol'); assert.equal((await api('/' + code)).players, 1); assert.equal((await open(await join(code, 'Eve', { watch: true }))).room.players[0].name, 'Grandma Ca');
     for (const name of [undefined, null, 7, {}, [], '', ' \t ', '\u0000\u202e']) { const r = await join(code, name); assert.equal(r.status, 400); assert.equal(r.error, 'Type a name first.'); }
     for (const body of ['', 'null', '[]', '{', '"x"', JSON.stringify({ name: 'x'.repeat(5000) })]) assert.equal((await api(`/${code}/join`, body, { method: 'POST' })).status, 400);
-    assert.equal((await api('/' + code)).players.length, 1);
+    assert.equal((await api('/' + code)).players, 1);
   });
 
   test('hostile seats', async () => {
@@ -109,7 +109,7 @@ describe('rooms', { concurrency: true }, () => {
     b.say({ t: 'in', g, n: 1, v: 'late' }); assert.deepEqual((await b.see({ t: 'in', n: 1 })).v, { x: [1, null, 'ü'] });
     a.say({ t: 'in', g, n: 12, v: null }); assert.equal((await c.see({ t: 'in', n: 12 })).v, null);
     await sleep(1000);
-    for (const bad of [{ g: 2, n: 13, v: 1 }, { g, n: 0, v: 1 }, { g, n: 1e5 + 1, v: 1 }, { g, n: '13', v: 1 }, { g, n: 1.5, v: 1 }, { g, n: 13 }, { g, n: 13, v: 'x'.repeat(199) }, { n: 13, v: 1 }]) b.say({ t: 'in', ...bad });
+    for (const bad of [{ g: 2, n: 13, v: 1 }, { g, n: 0, v: 1 }, { g, n: 1e5 + 1, v: 1 }, { g, n: 21, v: 1 }, { g, n: '13', v: 1 }, { g, n: 1.5, v: 1 }, { g, n: 13 }, { g, n: 13, v: 'x'.repeat(199) }, { n: 13, v: 1 }]) b.say({ t: 'in', ...bad });
     await c.nothing();
     a.say({ t: 'start' }); const r = await c.see({ t: 'room', g: 2 }); assert.notEqual(r.seed, seed); // the next game starts with no answers
     a.say({ t: 'in', g: 2, n: 1, v: 5 }); assert.equal((await c.see({ t: 'in', g: 2 })).v, 5);
@@ -253,7 +253,7 @@ describe('rooms', { concurrency: true }, () => {
     for (let n = 1; n <= 60; n++) ky.say({ t: 'in', g: 1, n, v: n }); await sleep(400); const n = dad.got.filter(m => m.t === 'in').length; assert.ok(n >= 20 && n <= 40, `${n} answers in one go`); // 20, or 40 when the second turned over
     await sleep(700); for (let i = 0; i < 300; i++) ky.ws.send('x'); assert.equal(await ky.closed, 1008); await dad.see(m => m.t === 'room' && !m.members[1].online);
     for (const key of [undefined, 1, null, {}, '', 'x'.repeat(32), '0'.repeat(32), 'ü'.repeat(32)]) await new Phone(dad.who, { hello: { key } }).see({ t: 'gone', why: 'closed' });
-    const again = await open(ky.who); again.say({ t: 'in', g: 1, n: 77, v: 7 }); await dad.see({ t: 'in', n: 77 });
+    const again = await open(ky.who); const next = Math.max(...dad.got.filter(m => m.t === 'in').map(m => m.n)) + 1; again.say({ t: 'in', g: 1, n: next + 8, v: 7 }); again.say({ t: 'in', g: 1, n: next, v: 7 }); assert.equal((await dad.see(m => m.t === 'in' && m.n >= next)).n, next, 'nothing from far ahead');
   });
 
   test('a stranger who opens every line there is does not keep the family out', async () => {

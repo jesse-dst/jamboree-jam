@@ -101,7 +101,7 @@ HTTP, JSON, open to pages from `https://jesse-dst.github.io` and from localhost,
 ```
 POST /api/rooms            {name, seat?, watch?, v}         -> {code, key, id}          a new room, this person leads it
 POST /api/rooms/CODE/join  {name, seat?, watch?, key?, v}   -> {code, key, id, back, watch}
-GET  /api/rooms/CODE                                        -> {code, phase, players:[name], online:n, at}   at = last time anything happened
+GET  /api/rooms/CODE                                        -> {code, phase, players:n, online:n, at}   no names, because anybody can ask. at = last time anything happened
 GET  /api/rooms/CODE/ws    websocket
 ```
 - `name` 1 to 10 letters after trimming and squeezing spaces, control characters taken out. `seat` = `{who, guest, look}`: who = a family character's key (letters only, up to 12) or null, guest 0-7, look = color 0-7. No two players have the same look or the same `who`; the server moves a clash to a free one (`who` becomes null). `v` = the app's version number; a join with another version than the room's gets 409 "This phone has a different version of the game. Refresh the page on every phone, then start a new room."
@@ -119,7 +119,7 @@ Socket, client to server (JSON, up to 1,000 characters, at most 20 in a second, 
 {t:'set', rounds, game}        leader, lobby only. rounds 10, 15, 20 or 25; game = 'quick', 'superstars', 'jamboree' or 'smp'
 {t:'start'}                    leader, 2 players or more. New seed, game number + 1, answers cleared
 {t:'lobby'}                    leader: back to the lobby, everybody stays
-{t:'in', g, n, v}              answer number n (1 to 100000) of game g; v = any JSON up to 200 characters. The first answer for a number counts. Never from somebody who only watches, unless they lead
+{t:'in', g, n, v}              answer number n (1 to 100000) of game g; v = any JSON up to 200 characters. The first answer for a number counts. A number more than 8 past the last answer is ignored. Never from somebody who only watches, unless they lead
 {t:'show', v}                  leader: passed on to everybody else, not kept (up to 600 characters)
 {t:'kick', id}                 leader. {t:'leave'} yourself
 ```

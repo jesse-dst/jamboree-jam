@@ -104,7 +104,7 @@ export class Room extends DurableObject {
   }
   info() {
     const r = this.room; if (!r) return no(404, NO_ROOM);
-    return { code: r.code, phase: r.phase, players: r.players.map(p => p.name), online: this.online().size, at: this.at };
+    return { code: r.code, phase: r.phase, players: r.players.length, online: this.online().size, at: this.at };
   }
   async alarm() {
     for (const ws of this.ctx.getWebSockets()) gone(ws, 'closed');
@@ -185,6 +185,7 @@ export class Room extends DurableObject {
       if (!r.g || m.g !== r.g || !isInt(m.n, 1, 1e5) || !(leads || this.plays(me.id))) return; // in the lobby too: a phone says it again and again until it is said back
       const say = v => `{"t":"in","g":${r.g},"n":${m.n},"v":${v}}`, [had] = sql.exec('SELECT v FROM log WHERE n = ?', m.n), v = json(m.v, 200);
       if (had) return send(ws, say(had.v)); // somebody was first
+      const [{ last }] = sql.exec('SELECT MAX(n) AS last FROM log'); if (m.n > (last ?? 0) + 8) return; // nobody is asked that far ahead, and every phone would wait for what is missing
       if (v) { sql.exec('INSERT INTO log VALUES (?, ?)', m.n, v); this.tell(say(v)); }
     }
     else if (m.t === 'leave') this.remove(me, 'closed');

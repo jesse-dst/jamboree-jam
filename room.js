@@ -1,6 +1,6 @@
 // A room: everybody on their own phone. This file only talks to the server (server/worker.js). It knows nothing about the rules or the screens.
 // Every phone plays the whole game itself. What people pick are numbered answers: the server keeps them in order and every phone gets the same ones.
-export const VERSION = 53; // the same number as ?v= in index.html: phones with different versions would not play the same game
+export const VERSION = 54; // the same number as ?v= in index.html: phones with different versions would not play the same game
 const TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('server');
 const SERVER = TEST || 'https://jamboree-jam.square-sound-f327.workers.dev', KEY = 'jamboree.room.v1';
 
