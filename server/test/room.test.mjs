@@ -181,7 +181,7 @@ describe('rooms', { concurrency: true }, () => {
     const [dad, ky] = await party(2), id = n => player(dad, n).id;
     ky.say({ t: 'set', rounds: 25, game: 'smp' }); ky.say({ t: 'start' }); ky.say({ t: 'seat', do: 'edit', id: id('Dad'), name: 'Pop' }); ky.say({ t: 'seat', do: 'drop', id: id('Dad') });
     ky.say({ t: 'seat', do: 'edit', id: id('Ky'), name: 'DAD' }); ky.say({ t: 'seat', do: 'add', name: 'dad' }); ky.say({ t: 'seat', do: 'edit', id: id('Ky'), name: ' ' }); await dad.nothing();
-    dad.say({ t: 'set', rounds: 25, game: 'smp' }); await ky.see({ t: 'room', rounds: 25, game: 'smp' });
+    dad.say({ t: 'set', rounds: 25, game: 'smp' }); await ky.see({ t: 'room', rounds: 25, game: 'smp', count: 0 }); ky.say({ t: 'set', count: 3 }); dad.say({ t: 'set', count: 9 }); dad.say({ t: 'set', count: 4 }); await ky.see({ t: 'room', rounds: 25, game: 'smp', count: 4 });
     dad.say({ t: 'set', rounds: 11, game: 'chess' }); dad.say({ t: 'set', rounds: 25, game: 'smp' }); dad.say({ t: 'lobby' }); await ky.nothing(); // nothing new, so nothing is sent or kept
     ky.say({ t: 'seat', do: 'edit', id: id('Ky'), name: 'Kylie', who: 'ky', look: 5, guest: 7 }); await dad.see(m => m.players?.[1].name === 'Kylie');
     assert.deepEqual([dad.room.players[1].who, dad.room.players[1].look, dad.room.players[1].guest, dad.room.members[1].name], ['ky', 6, 7, 'Kylie']);

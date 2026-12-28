@@ -51,8 +51,8 @@ export class Room extends DurableObject {
   /* ---------- telling the phones ---------- */
   tell(text, except) { for (const ws of this.ctx.getWebSockets()) if (ws !== except && ws.deserializeAttachment().id) send(ws, text); }
   share(changed) {
-    const { code, v, phase, g, seed, rounds, game, members, players } = this.room, on = this.online(), key = [...on].sort().join();
-    const text = JSON.stringify({ t: 'room', code, v, phase, g, seed, rounds, game, leader: this.leader(on), members: members.map(({ id, name }) => ({ id, name, online: on.has(id), watch: !this.plays(id) })), players });
+    const { code, v, phase, g, seed, rounds, game, count, members, players } = this.room, on = this.online(), key = [...on].sort().join();
+    const text = JSON.stringify({ t: 'room', code, v, phase, g, seed, rounds, game, count, leader: this.leader(on), members: members.map(({ id, name }) => ({ id, name, online: on.has(id), watch: !this.plays(id) })), players });
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment(); if (!a.id || (!changed && a.on === key)) continue;
       ws.serializeAttachment({ ...a, on: key }); send(ws, text);
@@ -70,7 +70,7 @@ export class Room extends DurableObject {
   /* ---------- making, joining, leaving ---------- */
   make(code, body) {
     if (this.room) return null;
-    this.room = { code, v: version(body.v), phase: 'lobby', g: 0, seed: 0, rounds: 10, game: 'quick', next: 1, members: [], players: [], old: [] };
+    this.room = { code, v: version(body.v), phase: 'lobby', g: 0, seed: 0, rounds: 10, game: 'quick', count: 0, next: 1, members: [], players: [], old: [] };
     const res = this.join(body); if (res.error) this.room = null;
     return res;
   }
@@ -185,7 +185,8 @@ export class Room extends DurableObject {
       if (!r.g || m.g !== r.g || !isInt(m.n, 1, 1e5) || !(leads || this.plays(me.id))) return; // in the lobby too: a phone says it again and again until it is said back
       const say = v => `{"t":"in","g":${r.g},"n":${m.n},"v":${v}}`, [had] = sql.exec('SELECT v FROM log WHERE n = ?', m.n), v = json(m.v, 200);
       if (had) return send(ws, say(had.v)); // somebody was first
-      const [{ last }] = sql.exec('SELECT MAX(n) AS last FROM log'); if (m.n > (last ?? 0) + 8) return; // nobody is asked that far ahead, and every phone would wait for what is missing
+      // Two people at most are asked at once, so only the first answer that is missing and the one after it can come. Then the last two numbers tell whether one is missing.
+      const [last = { n: 0 }, before = { n: 0 }] = sql.exec('SELECT n FROM log ORDER BY n DESC LIMIT 2').toArray(), missing = before.n < last.n - 1 ? last.n - 1 : last.n + 1; if (m.n > missing + 1) return;
       if (v) { sql.exec('INSERT INTO log VALUES (?, ?)', m.n, v); this.tell(say(v)); }
     }
     else if (m.t === 'leave') this.remove(me, 'closed');
@@ -193,7 +194,7 @@ export class Room extends DurableObject {
     else if (!leads) return;
     else if (m.t === 'show') { const v = json(m.v, 600); if (v) this.tell(`{"t":"show","v":${v}}`, ws); }
     else if (m.t === 'kick') { const q = r.members.find(o => o.id === m.id); if (q && q !== me) this.remove(q, 'kicked'); }
-    else if (m.t === 'set') { if (lobby) { if (ROUNDS.includes(m.rounds)) r.rounds = m.rounds; if (GAMES.includes(m.game)) r.game = m.game; } }
+    else if (m.t === 'set') { if (lobby) { if (ROUNDS.includes(m.rounds)) r.rounds = m.rounds; if (GAMES.includes(m.game)) r.game = m.game; if (isInt(m.count, 2, PLAYERS)) r.count = m.count; } }
     else if (m.t === 'lobby') this.lobby();
     else if (m.t === 'start' && r.players.length >= 2) {
       r.phase = 'play'; r.g++; r.seed = 1 + random(2147483646); // what lcg() in farm/core.js can start from

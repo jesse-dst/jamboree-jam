@@ -11,36 +11,36 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=54">
-<link rel="stylesheet" href="quick/quick.css?v=54">
-<link rel="stylesheet" href="quick/skill.css?v=54">
+<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="quick/quick.css?v=55">
+<link rel="stylesheet" href="quick/skill.css?v=55">
 <!-- gives every script the same version number, so a browser never mixes old and new ones after an update -->
-<script type="importmap">{ "imports": { "./toon.js": "./toon.js?v=54", "./cast.js": "./cast.js?v=54", "./minigames.js": "./minigames.js?v=54", "./avatar.js": "./avatar.js?v=54", "./family.js": "./family.js?v=54", "./critters.js": "./critters.js?v=54", "./props.js": "./props.js?v=54", "./rides.js": "./rides.js?v=54", "./farm/core.js": "./farm/core.js?v=54", "./farm/map.js": "./farm/map.js?v=54", "./farm/land.js": "./farm/land.js?v=54", "./farm/stage.js": "./farm/stage.js?v=54", "./farm/flat.js": "./farm/flat.js?v=54", "./room.js": "./room.js?v=54", "./lobby.js": "./lobby.js?v=54", "./quick/rules.js": "./quick/rules.js?v=54", "./quick/play.js": "./quick/play.js?v=54", "./quick/ui.js": "./quick/ui.js?v=54", "./quick/turn.js": "./quick/turn.js?v=54", "./quick/skill.js": "./quick/skill.js?v=54" } }</script>
+<script type="importmap">{ "imports": { "./toon.js": "./toon.js?v=55", "./cast.js": "./cast.js?v=55", "./minigames.js": "./minigames.js?v=55", "./avatar.js": "./avatar.js?v=55", "./family.js": "./family.js?v=55", "./critters.js": "./critters.js?v=55", "./props.js": "./props.js?v=55", "./rides.js": "./rides.js?v=55", "./farm/core.js": "./farm/core.js?v=55", "./farm/map.js": "./farm/map.js?v=55", "./farm/land.js": "./farm/land.js?v=55", "./farm/stage.js": "./farm/stage.js?v=55", "./farm/flat.js": "./farm/flat.js?v=55", "./room.js": "./room.js?v=55", "./lobby.js": "./lobby.js?v=55", "./quick/rules.js": "./quick/rules.js?v=55", "./quick/play.js": "./quick/play.js?v=55", "./quick/ui.js": "./quick/ui.js?v=55", "./quick/turn.js": "./quick/turn.js?v=55", "./quick/skill.js": "./quick/skill.js?v=55" } }</script>
 <!-- fetch every script at once instead of one after the other; the addresses must match the imports exactly -->
-<link rel="modulepreload" href="app.js?v=54">
-<link rel="modulepreload" href="toon.js?v=54">
-<link rel="modulepreload" href="cast.js?v=54">
-<link rel="modulepreload" href="minigames.js?v=54">
-<link rel="modulepreload" href="avatar.js?v=54">
-<link rel="modulepreload" href="family.js?v=54">
+<link rel="modulepreload" href="app.js?v=55">
+<link rel="modulepreload" href="toon.js?v=55">
+<link rel="modulepreload" href="cast.js?v=55">
+<link rel="modulepreload" href="minigames.js?v=55">
+<link rel="modulepreload" href="avatar.js?v=55">
+<link rel="modulepreload" href="family.js?v=55">
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="vendor/three.core.min.js">
-<link rel="modulepreload" href="stage.js?v=54">
-<link rel="modulepreload" href="props.js?v=54">
-<link rel="modulepreload" href="critters.js?v=54">
-<link rel="modulepreload" href="farm/ui.js?v=54">
-<link rel="modulepreload" href="farm/core.js?v=54">
-<link rel="modulepreload" href="farm/stage.js?v=54">
-<link rel="modulepreload" href="farm/map.js?v=54">
-<link rel="modulepreload" href="farm/land.js?v=54">
-<link rel="modulepreload" href="rides.js?v=54">
-<link rel="modulepreload" href="room.js?v=54">
-<link rel="modulepreload" href="lobby.js?v=54">
-<link rel="modulepreload" href="quick/rules.js?v=54">
-<link rel="modulepreload" href="quick/play.js?v=54">
-<link rel="modulepreload" href="quick/ui.js?v=54">
-<link rel="modulepreload" href="quick/turn.js?v=54">
-<link rel="modulepreload" href="quick/skill.js?v=54">
+<link rel="modulepreload" href="stage.js?v=55">
+<link rel="modulepreload" href="props.js?v=55">
+<link rel="modulepreload" href="critters.js?v=55">
+<link rel="modulepreload" href="farm/ui.js?v=55">
+<link rel="modulepreload" href="farm/core.js?v=55">
+<link rel="modulepreload" href="farm/stage.js?v=55">
+<link rel="modulepreload" href="farm/map.js?v=55">
+<link rel="modulepreload" href="farm/land.js?v=55">
+<link rel="modulepreload" href="rides.js?v=55">
+<link rel="modulepreload" href="room.js?v=55">
+<link rel="modulepreload" href="lobby.js?v=55">
+<link rel="modulepreload" href="quick/rules.js?v=55">
+<link rel="modulepreload" href="quick/play.js?v=55">
+<link rel="modulepreload" href="quick/ui.js?v=55">
+<link rel="modulepreload" href="quick/turn.js?v=55">
+<link rel="modulepreload" href="quick/skill.js?v=55">
 </head>
 <body>
 <div class="app" id="app" data-phase="setup">
@@ -68,12 +68,13 @@
   <main class="mid">
     <section class="setup" id="setupPanel" aria-label="Game setup">
       <div class="poster">
-        <div class="srow wide" id="rowOn">
+        <div class="srow" id="rowOn">
           <div class="seg" id="setupOn" role="group" aria-label="Where to play">
             <button type="button" data-on="one">One screen</button>
             <button type="button" data-on="phones">Everybody's phone</button>
           </div>
         </div>
+        <div class="srow" id="rowCount"><button type="button" class="btn sm" id="btnCount" data-i="users"><span id="countText"></span></button></div>
         <div class="join" id="joinBox" hidden>
           <button type="button" class="btn primary" id="joinBack" hidden>Get back in</button>
           <p class="jt">Who are you?</p>
@@ -137,14 +138,15 @@
         <div class="fkey" id="fKey" hidden>
           <ul class="how">
             <li><i class="hi star"></i>Most stars wins. A star costs 20 coins.</li>
-            <li><i class="hi en"><i></i></i>A full energy bar rolls bigger numbers.</li>
-            <li><i class="hi ic snack"></i>Snacks fill your energy.</li>
+            <li><i class="hi gear cart"></i>Get a cart. Most stars and coins are out on the farm.</li>
+            <li><i class="hi ic snack"></i>Eat a snack to roll one more die.</li>
           </ul>
           <span><i class="ln" style="--c:#4fb4ff"></i>Walk</span>
           <span><i class="ln" style="--c:#ffd23f"></i>Cart, mule or Can-Am</span>
           <span><i class="ln" style="--c:#35c964"></i>Tractor</span>
           <span><i class="ln" style="--c:#ff8a3d"></i>Feed truck</span>
-          <span><i class="sp" style="--c:#2473ff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#ffc52e"/><path d="M12 18V8M12 10l-3-2M12 10l3-2M12 13.5l-3.5-2M12 13.5l3.5-2" fill="none" stroke="#8a4b00" stroke-width="2.2" stroke-linecap="round"/></svg></i>Get coins</span>
+          <span><i class="sp" style="--c:#2473ff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#ffc52e"/><path d="M12 18V8M12 10l-3-2M12 10l3-2M12 13.5l-3.5-2M12 13.5l3.5-2" fill="none" stroke="#8a4b00" stroke-width="2.2" stroke-linecap="round"/></svg></i>3 coins</span>
+          <span><i class="sp" style="--c:#2473ff"><svg viewBox="0 0 24 24"><circle cx="9" cy="9.5" r="6" fill="#ffc52e" stroke="#8a4b00" stroke-width="1"/><circle cx="15" cy="14.5" r="6" fill="#ffc52e" stroke="#8a4b00" stroke-width="1"/></svg></i>6 coins</span>
           <span><i class="sp" style="--c:#f5354a"><svg viewBox="0 0 24 24"><path d="M6.5 12h11" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg></i>Lose coins</span>
           <span><i class="sp" style="--c:#27bd5b"><svg viewBox="0 0 24 24"><path d="M12 5.5v7.5M12 18v.2" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/></svg></i>Surprise</span>
           <span><i class="sp" style="--c:#5a2f96"><svg viewBox="0 0 24 24"><path d="M12.5 11L9 17h3l-1 5 5-7h-3l1-4z" fill="#ffc52e"/><path d="M7 12.5a3.5 3.5 0 0 1 .5-6.9 4.6 4.6 0 0 1 8.8.8 3 3 0 0 1 .7 6.1z" fill="#efeafc"/></svg></i>Back to Home</span>
@@ -216,6 +218,16 @@
   </div>
 </dialog>
 
+<dialog id="dlgCount" aria-labelledby="dlgCountT">
+  <div class="dlg">
+    <div class="dhead"><h2 id="dlgCountT">How many are playing?</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
+    <div class="nums" id="countNums" role="group" aria-label="How many"></div>
+    <p class="dtext" id="countSay" role="status"></p>
+    <div class="gpicks dscroll" id="countWho"></div>
+    <div class="dfoot"><span class="dnote" id="countNote"></span><button class="btn primary" id="countDone">Done</button></div>
+  </div>
+</dialog>
+
 <dialog id="dlgRoom" aria-labelledby="dlgRoomT">
   <div class="dlg">
     <div class="dhead"><h2 id="dlgRoomT">Room</h2><button class="ib" data-close data-i="x" aria-label="Close"></button></div>
@@ -241,6 +253,6 @@
 </dialog>
 
 <script src="vendor/qrcode.min.js" defer></script>
-<script type="module" src="app.js?v=54"></script>
+<script type="module" src="app.js?v=55"></script>
 </body>
 </html>

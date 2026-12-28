@@ -100,33 +100,32 @@ export const LOCS = {
 };
 export const placeName = loc => (LOCS[loc].the ? 'the ' : '') + LOCS[loc].name; // for the middle of a sentence
 export const VEHICLES = {
-  cart: { name: 'Golf Cart', cost: 20, dice: 2 },
-  mule: { name: "Pappy's Mule", cost: 20, dice: 2 },
+  cart: { name: 'Golf Cart', cost: 10, dice: 2 },
+  mule: { name: "Pappy's Mule", cost: 10, dice: 2 },
   canam: { name: 'Can-Am', cost: 30, dice: 3 },
 };
-// burn = extra energy use while they walk with you. turns 0 = stays for the whole game.
+// turns 0 = stays for the whole game.
 export const ALLIES = {
-  shadow: { name: 'Shadow', cost: 20, sides: 10, burn: 1.5, cow: true, turns: 3 },
-  sprout: { name: 'Sprout', cost: 10, sides: 7, burn: 1.15, cow: true, turns: 3 },
-  stormy: { name: 'Stormy', cost: 8, sides: 5, burn: 1.25, cow: true, turns: 3 },
-  ryder: { name: 'Ryder', cost: 20, sides: 5, burn: 1, turns: 0 },
-  concon: { name: 'Con Con', cost: 10, sides: 4, burn: 1, turns: 3 },
-  rooster: { name: 'Rooster', cost: 10, sides: 4, burn: 1, turns: 3 },
-  hehe: { name: 'Hehe', cost: 15, sides: 8, burn: 1, turns: 3 },
-  flip: { name: 'Uncle Flip', cost: 10, sides: 5, burn: 1, turns: 3 },
-  kale: { name: 'Kale', cost: 10, sides: 5, burn: 1, turns: 3 },
+  shadow: { name: 'Shadow', cost: 10, sides: 10, cow: true, turns: 3 },
+  sprout: { name: 'Sprout', cost: 5, sides: 7, cow: true, turns: 3 },
+  stormy: { name: 'Stormy', cost: 4, sides: 5, cow: true, turns: 3 },
+  ryder: { name: 'Ryder', cost: 20, sides: 5, turns: 0 },
+  concon: { name: 'Con Con', cost: 10, sides: 4, turns: 3 },
+  rooster: { name: 'Rooster', cost: 10, sides: 4, turns: 3 },
+  hehe: { name: 'Hehe', cost: 15, sides: 8, turns: 3 },
+  flip: { name: 'Uncle Flip', cost: 10, sides: 5, turns: 3 },
+  kale: { name: 'Kale', cost: 10, sides: 5, turns: 3 },
 };
 export const RULES = {
-  startCoins: 20, startSnacks: 1, maxSnacks: 6, snackEnergy: 30, autoEat: 35,
+  startCoins: 20, startSnacks: 1, maxSnacks: 6, snackDie: 6, // a snack is one more die for one turn
   star: 20, shopStar: 50, shopStarRound: 6, stealStar: 50, stealCoins: 10,
-  blue: 3, red: 3, duel: 3, walkBurn: 2.2, rideBurn: 1.4, starMaxAge: 4,
-  penTrade: { CP: 4, RL: 6 },
+  blue: 3, rich: 6, red: 3, duel: 3, starMaxAge: 4, feed: 6, // feed: what Ridgemont and Lucky are worth for each snack
 };
-// near: close enough to walk to from Home, so for the first two rounds there is always a star nobody needs a cart for. Home itself waits a round, or whoever goes first would just buy it.
+// near: close enough to walk to from Home. Only the first star of a game stands there; from then on nearly all of them are out on the farm, two at once in the places farthest away.
 const STAR_SPOTS = [
-  { loc: 'H', w: 4, from: 2, near: true }, { loc: 'CP', w: 4, near: true }, { loc: 'N', w: 4, near: true },
-  { loc: 'FM', w: 1 }, { loc: 'Y', w: 0.5, value: 2 },
-  { loc: 'RL', w: 3 }, { loc: 'C', w: 3 }, { loc: 'SH', w: 3 }, { loc: 'CL', w: 3 }, { loc: 'B', w: 3 }, { loc: 'T', w: 3 }, { loc: 'MT', w: 3 },
+  { loc: 'H', w: 0.4, near: true }, { loc: 'CP', w: 0.4, near: true }, { loc: 'N', w: 0.4, near: true },
+  { loc: 'RL', w: 3 }, { loc: 'C', w: 3 }, { loc: 'SH', w: 3 }, { loc: 'T', w: 3 }, { loc: 'MT', w: 3 }, { loc: 'HE', w: 2 }, { loc: 'FM', w: 1 },
+  { loc: 'CL', w: 2, value: 2 }, { loc: 'B', w: 2, value: 2 }, { loc: 'Y', w: 1, value: 2 },
 ];
 const HOUSES = ['H', 'N', 'C', 'HE'];
 
@@ -173,6 +172,7 @@ export function buildBoard() {
     }
   };
   pick('event', 0.18, 45); pick('red', 0.15, 45);
+  for (const n of nodes) if (n.type === 'blue' && !n.nb.some(e => canUse({}, e.road))) n.type = 'rich'; // out where nobody can walk, the coins come two by two
   return { nodes, byKey, roads };
 }
 
@@ -182,7 +182,7 @@ export function canUse(p, road) {
   if (road === 'field') return p.tractor;
   return p.truck;
 }
-const NEED = { drive: 'a golf cart, mule or Can-Am', field: 'a tractor', truck: 'the feed truck' };
+const NEED = { drive: 'a cart', field: 'a tractor', truck: 'the feed truck' };
 export const needFor = road => NEED[road] || '';
 
 // Fewest spaces from one space to every other. ok(edge) says which roads count.
@@ -214,7 +214,7 @@ export function createGame({ players, rounds = 10, rng = Math.random, board = bu
   const G = {
     board, rng, rounds, mini, round: 1, turn: 0, over: false, order: [], stars: [], lastMini: null, deck: [], vs: {}, lastPair: null,
     players: players.map(p => ({
-      id: p.id, name: p.name, node: home, prev: null, coins: RULES.startCoins, stars: 0, energy: 100, snacks: RULES.startSnacks,
+      id: p.id, name: p.name, node: home, prev: null, coins: RULES.startCoins, stars: 0, snacks: RULES.startSnacks,
       vehicle: null, tractor: false, truck: false, ally: null, fieldFrom: null,
     })),
   };
@@ -227,39 +227,25 @@ export const current = G => player(G, G.order[G.turn]);
 export const doubled = G => G.round > G.rounds - 3;
 export const standings = G => G.players.slice().sort((a, b) => b.stars - a.stars || b.coins - a.coins);
 const ri = (G, n) => Math.floor(G.rng() * n);
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function placeStar(G, replace) {
   const taken = G.stars.filter(s => s !== replace).map(s => s.loc);
-  const near = l => STAR_SPOTS.some(s => s.loc === l && s.near), close = G.round < 3 && !taken.some(near);
-  const opts = STAR_SPOTS.filter(s => !taken.includes(s.loc) && (!replace || s.loc !== replace.loc) && (s.from || 1) <= G.round && (!close || s.near));
+  const first = !G.stars.length, near = G.stars.some(q => q !== replace && STAR_SPOTS.find(s => s.loc === q.loc).near); // Home cannot be the first one, or whoever starts would just buy it
+  const opts = STAR_SPOTS.filter(s => !taken.includes(s.loc) && s.loc !== replace?.loc && (first ? s.near && s.loc !== 'H' : !(s.near && near)));
   let t = G.rng() * opts.reduce((s, o) => s + o.w, 0), pick = opts[opts.length - 1];
   for (const o of opts) { t -= o.w; if (t <= 0) { pick = o; break; } }
-  const star = { loc: pick.loc, value: pick.value || 1, age: 0 };
+  const star = { loc: pick.loc, value: pick.value || 1, near: !!pick.near, age: 0 };
   if (replace) G.stars[G.stars.indexOf(replace)] = star; else G.stars.push(star);
   return star;
 }
 
-// Higher energy tilts each die toward bigger numbers.
-export function rollDie(G, sides, energy) {
-  const tilt = 0.75 * (2 * clamp(energy, 0, 100) / 100 - 1), mid = (sides + 1) / 2, half = (sides - 1) / 2 || 1;
-  let total = 0; const w = [];
-  for (let v = 1; v <= sides; v++) { const x = 1 + tilt * ((v - mid) / half); w.push(x); total += x; }
-  let t = G.rng() * total;
-  for (let v = 1; v <= sides; v++) { t -= w[v - 1]; if (t <= 0) return v; }
-  return sides;
-}
 export function diceFor(p) {
   const list = []; const n = p.vehicle ? VEHICLES[p.vehicle].dice : 1;
   for (let i = 0; i < n; i++) list.push({ sides: 10, who: i === 0 ? 'You' : VEHICLES[p.vehicle].name });
   if (p.ally && !(ALLIES[p.ally.key].cow && p.vehicle)) list.push({ sides: ALLIES[p.ally.key].sides, who: ALLIES[p.ally.key].name, ally: true });
   return list;
 }
-function burn(p) {
-  let b = p.vehicle ? RULES.rideBurn : RULES.walkBurn;
-  if (p.ally && !p.vehicle) b *= ALLIES[p.ally.key].burn;
-  p.energy = clamp(p.energy - b, 0, 100);
-}
+export const snackDie = () => ({ sides: RULES.snackDie, who: 'Snack', snack: true });
 const gain = (p, n) => { const before = p.coins; p.coins = Math.max(0, p.coins + n); return p.coins - before; };
 const addSnacks = (p, n) => { const before = p.snacks; p.snacks = Math.min(RULES.maxSnacks, p.snacks + n); return p.snacks - before; };
 
@@ -282,12 +268,11 @@ function blocked(G, p) {
 
 export async function takeTurn(G, host) {
   const p = current(G), B = G.board;
-  if (p.energy < RULES.autoEat && p.snacks > 0) { p.snacks--; p.energy = clamp(p.energy + RULES.snackEnergy, 0, 100); await host.note(p, `${p.name} eats a snack. Energy up.`, 'good'); }
   host.sync();
   await arrive(G, host, p, true);
   const dice = diceFor(p);
-  await host.ready(p, dice);
-  for (const d of dice) d.value = rollDie(G, d.sides, d.ally ? 60 : p.energy);
+  if (await host.ready(p, dice) === 'snack' && p.snacks) { p.snacks--; dice.push(snackDie()); await host.snack(p, dice); }
+  for (const d of dice) d.value = 1 + ri(G, d.sides);
   let left = dice.reduce((s, d) => s + d.value, 0);
   await host.rolled(p, dice, left);
   let from = null, moved = false, dear = ''; const start = p.node;
@@ -301,7 +286,7 @@ export async function takeTurn(G, host) {
     }
     const here = B.nodes[p.node], next = B.nodes[e.to];
     if (e.road === 'field' && here.gate) p.fieldFrom = here.key;
-    from = p.node; p.prev = from; p.node = e.to; left--; moved = true; burn(p);
+    from = p.node; p.prev = from; p.node = e.to; left--; moved = true;
     await host.step(p, from, e.to, left);
     if (e.road === 'field' && next.gate) {
       const crossed = p.fieldFrom && p.fieldFrom !== next.key; p.fieldFrom = null;
@@ -355,12 +340,11 @@ async function arrive(G, host, p, atStart) {
     if (loc === 'H') { if (addSnacks(p, 1)) await host.note(p, 'Home: +1 snack', 'good'); }
     else if (loc === 'N') { if (addSnacks(p, 2)) await host.note(p, "Nanny's: +2 snacks", 'good'); }
     else if (loc === 'C' || loc === 'MT' || loc === 'HE') { if (addSnacks(p, 1)) await host.note(p, `${L.name}: +1 snack`, 'good'); }
-    if (loc === 'P' || loc === 'SW') { if (p.energy < 100) { p.energy = clamp(p.energy + 15, 0, 100); await host.note(p, `${L.name}: energy boost`, 'good'); } }
     if (loc === 'T' && !p.tractor) { p.tractor = true; await host.note(p, `${p.name} picks up a tractor. Green paths are open.`, 'good'); }
     if ((loc === 'FT' || loc === 'HE') && !p.truck) { p.truck = true; await host.note(p, 'Feed truck! Orange paths are open.', 'good'); }
     if (loc === 'BARN') { gain(p, 8); await host.note(p, 'Hay Barn: +8 coins', 'good'); }
     if (loc === 'B') {
-      if (G.rng() < 0.4) { const c = 1 + ri(G, 5); p.energy = 100; gain(p, c); await host.note(p, `The Boys show up. Full energy and +${c} coins.`, 'good'); }
+      if (G.rng() < 0.5) { gain(p, 10); await host.note(p, 'The Boys show up. +10 coins', 'good'); }
       else await host.note(p, 'The Boys are not around today.', 'info');
     }
   }
@@ -368,19 +352,18 @@ async function arrive(G, host, p, atStart) {
   const sell = (id, label, cost, sub) => { if (p.coins >= cost) o.push({ id, label, cost, sub }); else dear ||= `${label} costs ${cost} coins`; };
   const veh = key => sell('v:' + key, VEHICLES[key].name, VEHICLES[key].cost, `Roll ${VEHICLES[key].dice} dice and drive yellow roads`);
   const ally = key => { const a = ALLIES[key]; if (!(p.ally && p.ally.key === key) && !(a.cow && p.vehicle)) sell('a:' + key, a.name, a.cost, `Up to ${a.sides} more spaces ${a.turns ? `for ${a.turns} turns` : 'all game'}`); };
-  const trade = rate => { if (p.snacks > 0) { o.push({ id: 't:1', label: 'Trade 1 snack', sub: `+${rate} coins` }); if (p.snacks > 1) o.push({ id: 't:' + p.snacks, label: `Trade all ${p.snacks} snacks`, sub: `+${rate * p.snacks} coins` }); } };
   if (loc === 'G') { if (!p.vehicle) veh('cart'); if (p.vehicle !== 'canam') veh('canam'); }
   if (loc === 'PM' && !p.vehicle) veh('mule');
   if (loc === 'R') ally('ryder');
-  if (loc === 'CP') { ally('shadow'); ally('sprout'); ally('stormy'); trade(RULES.penTrade.CP); }
-  if (loc === 'RL') trade(RULES.penTrade.RL);
+  if (loc === 'CP') { ally('shadow'); ally('sprout'); ally('stormy'); }
+  if (loc === 'RL' && p.snacks) { o.push({ id: 't:1', label: 'Feed them 1 snack', sub: `+${RULES.feed} coins` }); if (p.snacks > 1) o.push({ id: 't:' + p.snacks, label: `Feed them all ${p.snacks}`, sub: `+${RULES.feed * p.snacks} coins` }); }
   if (loc === 'C') ally('concon');
   if (loc === 'SH') { ally('rooster'); if (G.round >= RULES.shopStarRound && p.coins >= RULES.shopStar) o.push({ id: 'shopstar', label: 'Buy a star', cost: RULES.shopStar, best: true }); }
   if (loc === 'HE') { ally('hehe'); ally('flip'); ally('kale'); }
-  if (!o.length) return dear;
+  if (!o.length) { if (!dear || atStart || p.vehicle || (loc !== 'G' && loc !== 'PM')) return dear; await host.note(p, dear, 'info'); return ''; } // the arrows led here, so say why nothing happens
   const helper = o.some(q => q.id[0] === 'a');
   o.push({ id: 'skip', label: 'Keep going' });
-  const a = await host.choose(p, { title: L.name, text: loc === 'CP' && helper ? 'Take a calf with you, or trade snacks for coins. Calves make you tired faster.' : loc === 'CP' || loc === 'RL' ? 'Trade your snacks for coins?' : helper ? 'A helper rolls one more die with you.' : 'Want anything here?', options: o });
+  const a = await host.choose(p, { title: L.name, text: loc === 'RL' ? 'They love snacks, and pay for them.' : helper ? `${loc === 'CP' ? 'A calf' : 'A helper'} rolls one more die with you.` : loc === 'G' || loc === 'PM' ? 'Yellow roads lead to more stars and coins.' : 'Want anything here?', options: o });
   if (a.startsWith('v:')) {
     const key = a.slice(2); p.coins -= VEHICLES[key].cost; p.vehicle = key;
     let extra = '';
@@ -390,8 +373,8 @@ async function arrive(G, host, p, atStart) {
     const key = a.slice(2); p.coins -= ALLIES[key].cost; p.ally = { key, turns: ALLIES[key].turns };
     await host.note(p, `${ALLIES[key].name} joins ${p.name}.`, 'good');
   } else if (a.startsWith('t:')) {
-    const n = Math.min(p.snacks, +a.slice(2)), c = n * RULES.penTrade[loc]; p.snacks -= n; gain(p, c);
-    await host.note(p, `${p.name} trades ${n} snack${n > 1 ? 's' : ''} for ${c} coins.`, 'good');
+    const n = Math.min(p.snacks, +a.slice(2)), c = n * RULES.feed; p.snacks -= n; gain(p, c);
+    await host.note(p, `${p.name} feeds the cows and gets ${c} coins.`, 'good');
   } else if (a === 'shopstar') {
     p.coins -= RULES.shopStar; p.stars += 1; await host.starBought(p, 1);
   }
@@ -419,7 +402,7 @@ async function crossing(G, host, p) {
 
 const EVENTS = [
   { id: 'shadow', w: 2 }, { id: 'pool', w: 2 }, { id: 'storm', w: 2 }, { id: 'coins', w: 3 }, { id: 'lose', w: 2 },
-  { id: 'tea', w: 2 }, { id: 'snacks', w: 2 }, { id: 'mud', w: 2 },
+  { id: 'keys', w: 2 }, { id: 'snacks', w: 2 }, { id: 'raccoon', w: 2 },
 ];
 async function event(G, host, p) {
   const B = G.board;
@@ -443,16 +426,19 @@ async function event(G, host, p) {
     }
     case 'coins': { const c = 5 + ri(G, 6); gain(p, c); await host.event(p, 'Lucky find', `${p.name} finds ${c} coins in the hay.`, 'good'); return false; }
     case 'lose': { const c = -gain(p, -5); await host.event(p, 'Flat tire', c ? `${p.name} pays ${c} coins to fix it.` : `${p.name} has no coins to lose.`, 'bad'); return false; }
-    case 'tea': p.energy = 100; await host.event(p, 'Sweet tea', `${p.name} is back to full energy.`, 'good'); return false;
+    case 'keys': { // a free way off the walking paths
+      const cow = p.ally && ALLIES[p.ally.key].cow; if (p.vehicle || cow) { gain(p, 6); await host.event(p, 'Lost keys', `${p.name} finds them and gets 6 coins.`, 'good'); return false; }
+      p.vehicle = 'cart'; await host.event(p, 'Free golf cart', `Somebody left the keys in it. ${p.name} can drive yellow roads now.`, 'good'); return false;
+    }
     case 'snacks': addSnacks(p, 2); await host.event(p, 'Snack stash', `${p.name} finds 2 snacks.`, 'good'); return false;
-    default: p.energy = clamp(p.energy - 25, 0, 100); await host.event(p, 'Muddy boots', `${p.name} loses some energy.`, 'bad'); return false;
+    default: { const had = p.snacks > 0, c = had ? 0 : -gain(p, -3); if (had) p.snacks--; await host.event(p, 'Raccoon', c ? `It runs off with ${c} coins.` : had ? `It runs off with ${p.name}'s snack.` : 'It finds nothing to take.', 'bad'); return false; }
   }
 }
 
 async function land(G, host, p, start, dear) {
   const B = G.board, node = B.nodes[p.node];
   let moved = false;
-  if (node.type === 'blue') { const c = RULES.blue * (doubled(G) ? 2 : 1); gain(p, c); await host.space(p, 'blue', `+${c} coins`); }
+  if (node.type === 'blue' || node.type === 'rich') { const c = RULES[node.type] * (doubled(G) ? 2 : 1); gain(p, c); await host.space(p, node.type, `+${c} coins`); }
   else if (node.type === 'red') { const c = -gain(p, -RULES.red); await host.space(p, 'red', c ? `-${c} coins` : 'No coins to lose'); }
   else if (node.type === 'bad') {
     await host.event(p, 'Back to Home', `${p.name} landed on a bad spot.`, 'bad');

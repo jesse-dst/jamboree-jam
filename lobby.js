@@ -48,13 +48,13 @@ export function createLobby(app) {
   /* ---------- in the room ---------- */
   function room(r) {
     try { sessionStorage.removeItem('jamboree.fresh'); } catch (_) { /* no storage here */ }
-    Object.assign(S, { rounds: r.rounds, game: r.game, play: 'farm', on: 'phones' }); app.players(r.players);
+    Object.assign(S, { rounds: r.rounds, game: r.game, count: r.count || 0, play: 'farm', on: 'phones' }); app.players(r.players);
     if (r.phase === 'play') { if (playing !== r.g) { playing = r.g; for (const d of document.querySelectorAll('dialog[open]')) d.close(); app.start(r, net.room.members.find(m => m.id === net.me)); } else app.farm()?.room(); }
     else if (playing || S.phase === 'farm') { playing = 0; app.setup(); }
     show(); app.draw(); if ($('#dlgRoom').open) card();
   }
   function gone(why) {
-    playing = 0; app.home(); show(); $('#dlgRoom').close();
+    playing = 0; app.home(); show(); $('#dlgRoom').close(); $('#dlgCount').close();
     if (why === 'version') { // one fresh page usually helps; never more than one by itself
       let again = true; try { again = !!sessionStorage.getItem('jamboree.fresh'); sessionStorage.setItem('jamboree.fresh', '1'); } catch (_) { /* no storage: say it, do not reload */ }
       if (again) toast('The phones have different versions of the game. Refresh the page on every phone.'); else location.reload(); return;

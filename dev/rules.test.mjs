@@ -14,14 +14,13 @@ function legal(G, was) {
     const say = `${was}, round ${G.round}: ${JSON.stringify(p)}`;
     assert.ok(Number.isInteger(p.coins) && p.coins >= 0, 'coins ' + say);
     assert.ok(Number.isInteger(p.stars) && p.stars >= 0, 'stars ' + say);
-    assert.ok(p.energy >= 0 && p.energy <= 100, 'energy ' + say);
     assert.ok(Number.isInteger(p.snacks) && p.snacks >= 0 && p.snacks <= RULES.maxSnacks, 'snacks ' + say);
     assert.ok(board.nodes[p.node], 'place ' + say);
     assert.ok(!p.vehicle || VEHICLES[p.vehicle], 'ride ' + say);
     assert.ok(!p.ally || (ALLIES[p.ally.key] && p.ally.turns >= 0 && !(p.vehicle && ALLIES[p.ally.key].cow)), 'helper ' + say);
   }
   assert.equal(new Set(G.stars.map(s => s.loc)).size, 2, 'two stars in two places');
-  if (G.round === 1) assert.ok(G.stars.some(s => ['CP', 'N'].includes(s.loc)), 'a star close to Home in round 1');
+  assert.ok(G.stars.filter(s => s.near).length < 2, 'never both stars on the walking side');
 }
 
 // Somebody who taps at random. Every question the rules ask has to be answerable.
@@ -37,6 +36,8 @@ function randomHost(G) {
       assert.ok(ways.length > 1 && left > 0); for (const w of ways) assert.ok(canUse(p, w.road));
       return pick(ways).to;
     },
+    ready(p, dice) { assert.ok(dice.length); return pick([1, 'snack', 'junk']); }, // junk and a snack nobody has count as a plain roll
+    snack(p, dice) { assert.ok(dice.at(-1).snack && dice.filter(d => d.snack).length === 1); },
     minigame() { award(G, [pick(G.players).id], miniPrize(G)); G.lastMini = pickMini(G); },
     intro(m) { assert.ok(QUICK[m.key] && m.ids.length === 2 && m.ids[0] !== m.ids[1] && (!m.duel || QUICK[m.key].short)); seen['quick ' + m.key] = (seen['quick ' + m.key] || 0) + 1; return pick(['play', 'play', 'play', 'game', 'who']); },
     move(m, seats) { assert.ok(seats.length); const was = JSON.stringify(m.s); const l = seats.map(seat => (G.rng() < 0.03 ? 'junk' : QUICK[m.key].auto(m.s, seat, G.rng))); assert.equal(JSON.stringify(m.s), was, m.key + ' changed before a move'); return l; },
@@ -54,7 +55,7 @@ for (const mini of ['mario', 'quick']) test(`300 random games stay legal and end
     if (mini === 'quick') { const n = G.players.map(p => G.vs[p.id] || 0); assert.ok(Math.max(...n) - Math.min(...n) <= 2, 'everybody gets about as many match-ups: ' + n); }
     for (const k in seen) all[k] = (all[k] || 0) + seen[k];
   }
-  for (const k of ['choose', 'direction', 'starBought', 'starMoved', 'event', 'teleport', 'duel', 'round', 'space', 'note', ...(mini === 'quick' ? QUICK_IDS.map(k => 'quick ' + k) : [])]) assert.ok(all[k] > 20, `${k} came up ${all[k]} times`);
+  for (const k of ['choose', 'direction', 'starBought', 'starMoved', 'event', 'teleport', 'duel', 'round', 'space', 'note', 'snack', ...(mini === 'quick' ? QUICK_IDS.map(k => 'quick ' + k) : [])]) assert.ok(all[k] > 20, `${k} came up ${all[k]} times`);
 });
 
 test('every quick game: 2,000 random matches end, both seats win about as often, and saying the same moves again gives the same match', async () => {
@@ -74,7 +75,7 @@ test('phones in a room: the same seed and the same answers give the same game', 
   for (let g = 0; g < 40; g++) {
     const run = async said => {
       const G = createGame({ players: family(2 + (g % 7)), rounds: 10, rng: lcg(far(g)), board: buildBoard(), mini: 'quick' }), luck = lcg(far(g + 900)), log = [], pick = l => l[Math.floor(luck() * l.length)], ask = f => { log.push(said ? said[log.length] : f()); return log.at(-1); };
-      const host = new Proxy({ choose: (p, q) => ask(() => pick(q.options).id), direction: (p, w) => ask(() => pick(w).to), intro: () => ask(() => 'play'), move: (m, seats) => seats.map(s => ask(() => QUICK[m.key].auto(m.s, s, luck))) }, { get: (o, k) => async (...a) => o[k]?.(...a) });
+      const host = new Proxy({ choose: (p, q) => ask(() => pick(q.options).id), direction: (p, w) => ask(() => pick(w).to), ready: () => ask(() => pick([1, 'snack'])), intro: () => ask(() => 'play'), move: (m, seats) => seats.map(s => ask(() => QUICK[m.key].auto(m.s, s, luck))) }, { get: (o, k) => async (...a) => o[k]?.(...a) });
       await rollOrder(G, host); while (!G.over) await takeTurn(G, host); const { board: b, rng, ...rest } = G; return { log, end: JSON.stringify(rest) };
     };
     const a = await run(), b = await run(a.log); assert.equal(a.end, b.end);
@@ -96,4 +97,14 @@ test('no two arrows say the same, and the star count is right', () => {
       assert.ok(here.has(board.byKey[star].id), `${n.key || n.id} to ${star} in ${way.star}`);
     }
   }
+});
+
+test('stars pull people out onto the farm', async () => {
+  const walk = new Set(['H', 'CP', 'N']); let near = 0, all = 0, double = 0;
+  for (let g = 0; g < 200; g++) {
+    const G = createGame({ players: family(6), rounds: 10, rng: lcg(far(g)), board }), { host } = randomHost(G); assert.deepEqual(G.stars.map(s => walk.has(s.loc) && s.loc !== 'H'), [true, false], 'the first star is close, the second is not');
+    await rollOrder(G, host); while (!G.over) { const was = new Set(G.stars); await takeTurn(G, host); for (const s of G.stars) if (!was.has(s)) { all++; near += walk.has(s.loc); double += s.value > 1; } }
+  }
+  assert.ok(near / all < 0.12, `${near} of ${all} new stars on the walking side`); assert.ok(double / all > 0.15, `${double} of ${all} are double`);
+  const rich = board.nodes.filter(n => n.type === 'rich'); assert.ok(rich.length > 60 && rich.every(n => n.nb.every(e => !canUse({}, e.road)))); assert.ok(board.nodes.some(n => n.type === 'blue') && RULES.rich === 2 * RULES.blue);
 });

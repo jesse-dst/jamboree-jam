@@ -116,16 +116,16 @@ Socket, client to server (JSON, up to 1,000 characters, at most 20 in a second, 
 {t:'seat', do:'add', name, seat?}                 one more player on this device (a kid without a phone), lobby only, 8 players at most
 {t:'seat', do:'edit', id, name?, who?, guest?, look?}   own players, or any for the leader, lobby only
 {t:'seat', do:'drop', id}                         the same people. Dropping your last player leaves you watching
-{t:'set', rounds, game}        leader, lobby only. rounds 10, 15, 20 or 25; game = 'quick', 'superstars', 'jamboree' or 'smp'
+{t:'set', rounds, game, count} leader, lobby only, any of them. count = how many players to wait for, 2 to 8, 0 until somebody picks; rounds 10, 15, 20 or 25; game = 'quick', 'superstars', 'jamboree' or 'smp'
 {t:'start'}                    leader, 2 players or more. New seed, game number + 1, answers cleared
 {t:'lobby'}                    leader: back to the lobby, everybody stays
-{t:'in', g, n, v}              answer number n (1 to 100000) of game g; v = any JSON up to 200 characters. The first answer for a number counts. A number more than 8 past the last answer is ignored. Never from somebody who only watches, unless they lead
+{t:'in', g, n, v}              answer number n (1 to 100000) of game g; v = any JSON up to 200 characters. The first answer for a number counts. Only the first number that is missing and the one after it are taken, because at most two people are asked at once. Never from somebody who only watches, unless they lead
 {t:'show', v}                  leader: passed on to everybody else, not kept (up to 600 characters)
 {t:'kick', id}                 leader. {t:'leave'} yourself
 ```
 Server to client:
 ```
-{t:'room', code, v, phase:'lobby'|'play', g, seed, rounds, game, leader, members:[{id, name, online, watch}], players:[{id, by, name, who, guest, look}]}
+{t:'room', code, v, phase:'lobby'|'play', g, seed, rounds, game, count, leader, members:[{id, name, online, watch}], players:[{id, by, name, who, guest, look}]}
       sent after hi and whenever something in it changes. id = whole numbers. by = the member who plays them, null when nobody does.
       leader = the one who made the room; while they are offline, the first of those online who has a player, and a watcher only when nobody else is there. During a game players is frozen except for by.
 {t:'log', g, list:[[n, v], ...]}     after hi: every answer after `have` (all of them when g is another game). Always sent, also when empty

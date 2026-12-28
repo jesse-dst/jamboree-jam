@@ -8,7 +8,7 @@ Live: https://jesse-dst.github.io/jamboree-jam/ (GitHub Pages, `main` branch, ro
 - **Farm game:** roll around the family's farm for coins and barn stars; a mini-game ends every round. One winner per mini-game; a coin flip settles ties.
 - **Scoreboard:** picks who plays each round and what, and keeps score.
 
-Mini-games are either **Quick games** (built in: two players, head to head, picked so everybody plays equally often; 2 players or more) or **Mario Party** on the Switch and Flip 7 (5 players or more). With Quick games, landing on somebody is settled by a short game too.
+Mini-games are either **Quick games** (built in: two players, head to head, picked so everybody plays equally often; 2 players or more) or **Mario Party** on the Switch and Flip 7 (4 players or more). The "6 players" button on the setup screen picks how many and who; in a room the leader picks how many to wait for. With Quick games, landing on somebody is settled by a short game too.
 
 **One screen**, or **Everybody's phone**: one person starts a room, the others scan the QR code or type 4 letters. Every phone shows the whole farm and gets its own buttons. A TV can join just to show the game. Somebody without a phone plays on another's ("Add somebody here"). Whoever drops out gets back in with one tap or by using the same name; the leader can take people out and plays for anybody who is away.
 
@@ -43,7 +43,8 @@ dev/                             test pages and tools; dev/PLAN.md is the art di
 
 ## Good to know
 - How phones stay the same: the server only hands out a seed and numbers the answers. Every phone plays the whole game itself with the same luck and the same answers. So **nothing that changes the game may use `Math.random`, the clock or the screen size**: use `G.rng`. And every question to a player goes through `questions()` in `farm/ui.js`.
-- The first two rounds always have a star within walking distance of Home (`near` in `farm/core.js`). 28 of the spaces are surprises.
+- What pulls people off the walking paths (Dec 28 2026, after the family found that the stars stayed there): only the first star is close to Home (`near` in `farm/core.js`), the three farthest places have double stars, blue spaces out there pay 6 coins instead of 3 (type `rich`, two coins on them), a golf cart costs 10. 28 of the spaces are surprises.
+- There is no energy any more: the family found it confusing. A snack does one thing: eaten before you roll, it is one more six-sided die.
 - Rooms keep first names and moves only, never photos, and are deleted a day after the last use.
 - Guests: tap a guest's picture (the one with a pencil) to pick one of eight characters and a color. The eight are `GUESTS` in `cast.js`; their names in the picker are `GUESTS` in `app.js`. A photo sets a guest's skin and hair.
 - Players and photos are saved only on each device. Photos never leave it, and change only the round picture.

@@ -228,10 +228,10 @@ function roadMesh(M, N, board) {
 }
 
 /* ---------- the spaces ---------- */
-const TYPES = ['blue', 'red', 'event', 'bad', 'loc'];
-// Five medallions drawn as shapes with real height, so the light catches every raised edge. Gives color, bumps and shine side by side.
+const TYPES = ['blue', 'red', 'event', 'bad', 'loc', 'rich'];
+// Six medallions drawn as shapes with real height, so the light catches every raised edge. Gives color, bumps and shine side by side.
 function* medals(S) {
-  const W = S * 5, col = new Uint8Array(W * S * 4), orm = new Uint8Array(W * S * 4), nor = new Uint8Array(W * S * 4), H = new Float32Array(W * S), aa = 2.4 / S, rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const W = S * 6, col = new Uint8Array(W * S * 4), orm = new Uint8Array(W * S * 4), nor = new Uint8Array(W * S * 4), H = new Float32Array(W * S), aa = 2.4 / S, rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   let c0, c1, c2, h, ro, me;
   const over = (d, c, up, bevel, rough, metal, ao = 0.3) => { // lay a raised (or sunk) shape on top
     if (d > 0.12) return; if (d > 0 && up > 0) { const k = 1 - ao * Math.exp(-d * 26); c0 *= k; c1 *= k; c2 *= k; }
@@ -241,12 +241,12 @@ function* medals(S) {
   const egg = (x, y, cx, cy, rx, ry, a) => { const s = Math.sin(a), c = Math.cos(a), u = ((x - cx) * c + (y - cy) * s) / rx, v = ((y - cy) * c - (x - cx) * s) / ry; return (Math.hypot(u, v) - 1) * Math.min(rx, ry); };
   const poly = (x, y, p) => { let d = 9, s = 1; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, ay] = p[i], [bx, by] = p[j]; d = Math.min(d, limb(x, y, ax, ay, bx, by, 0)); if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) s = -s; } return d * s; };
   const C = Object.fromEntries(Object.entries({ cream: '#fff4dc', gold: '#ffc52e', goldL: '#ffe07a', goldD: '#d98e12', blue: '#2473ff', blueD: '#1245c4', red: '#f5354a', redD: '#a30f2b', wood: '#a35f2c', green: '#27bd5b', greenD: '#0f8a40', leaf: '#8ff08a', bad: '#5a2f96', badD: '#331863', cloud: '#d9d2f2', cloudD: '#a99cd6', white: '#ffffff' }).map(([k, v]) => [k, rgb(v)]));
-  const BODY = [[C.blue, C.blueD], [C.red, C.redD], [C.green, C.greenD], [C.bad, C.badD], [C.goldD, C.goldD]], bolt = [[0.1, 0.04], [-0.17, -0.3], [-0.01, -0.3], [-0.12, -0.62], [0.24, -0.2], [0.06, -0.2], [0.2, 0.04]];
-  for (let k = 0; k < 5; k++, yield) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { // pauses after each medal
+  const BODY = [[C.blue, C.blueD], [C.red, C.redD], [C.green, C.greenD], [C.bad, C.badD], [C.goldD, C.goldD], [C.blue, C.blueD]], bolt = [[0.1, 0.04], [-0.17, -0.3], [-0.01, -0.3], [-0.12, -0.62], [0.24, -0.2], [0.06, -0.2], [0.2, 0.04]];
+  for (let k = 0; k < 6; k++, yield) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { // pauses after each medal
     const x = ((i + 0.5) / S - 0.5) * 2 / 0.97, y = -((j + 0.5) / S - 0.5) * 2 / 0.97, r = Math.hypot(x, y), a = Math.atan2(y, x), q = j * W + k * S + i, [b1, b2] = BODY[k], rimR = k === 4 ? 0.87 : 0.8;
     [c0, c1, c2] = C[k === 4 ? 'gold' : 'cream']; h = 0; ro = 0.34; me = k === 4 ? 0.15 : 0; { const g = 1 - 0.42 * Math.exp(-Math.abs(r - rimR) * 38); c0 *= g; c1 *= g; c2 *= g; }
     if (r < rimR + aa) { const g = soft(0.15, rimR, r) * 0.9, m = clamp(0.5 - (r - rimR) / aa); c0 = mix(c0, mix(b1[0], b2[0], g), m); c1 = mix(c1, mix(b1[1], b2[1], g), m); c2 = mix(c2, mix(b1[2], b2[2], g), m); ro = mix(ro, k === 4 ? 0.6 : 0.16, m); me = mix(me, 0, m); if (r < rimR) h = -0.01; }
-    if (k < 4) over(Math.abs(r - 0.715) - 0.012, k === 3 ? C.cloudD : C.cream, 0.012, 0.012, 0.3, 0, 0.1);
+    if (k !== 4) over(Math.abs(r - 0.715) - 0.012, k === 3 ? C.cloudD : C.cream, 0.012, 0.012, 0.3, 0, 0.1);
     if (k === 0) { // gold coin with an ear of wheat
       over(r - 0.6, C.gold, 0.05, 0.05, 0.3, 0.12); if (r < 0.51) { h -= 0.022 * (1 - soft(0.47, 0.51, r)); const g = 1 - 0.14 * soft(0.38, 0.51, r); c0 *= g; c1 *= g; c2 *= g; }
       const X = Math.abs(x), g = Math.min(egg(X, y, 0, 0.29, 0.062, 0.115, 0), ...[0.17, 0.03, -0.11].map(v => egg(X, y, 0.115, v, 0.06, 0.115, -0.52)), egg(X, y, 0.13, -0.27, 0.035, 0.11, -0.8)); over(limb(x, y, 0, -0.38, 0, 0.2, 0.022), C.goldD, 0.02, 0.02, 0.35, 0.1); over(g, C.goldL, 0.05, 0.055, 0.28, 0.1, 0.6);
@@ -256,6 +256,8 @@ function* medals(S) {
       const X = Math.abs(x), Y = Math.abs(y); over(Math.min(Math.hypot(X - 0.33, Y - 0.17) - 0.185, Math.hypot(X - 0.17, Y - 0.33) - 0.185, Math.max(X, Y) - 0.22), C.leaf, 0.05, 0.12, 0.3, 0, 0.35); over(Math.min(limb(x, y, 0, 0.36, 0, -0.06, 0.125, 0.072), Math.hypot(x, y + 0.31) - 0.1), C.white, 0.07, 0.06, 0.22, 0, 0.6);
     } else if (k === 3) { // storm cloud and lightning
       over(poly(x, y, bolt), C.gold, 0.05, 0.05, 0.25, 0.2, 0.4); const e = Math.min(Math.hypot(x + 0.26, y - 0.12) - 0.18, Math.hypot(x - 0.28, y - 0.12) - 0.17, Math.hypot(x + 0.06, y - 0.27) - 0.24, Math.hypot(x - 0.15, y - 0.24) - 0.17, limb(x, y, -0.26, 0.04, 0.28, 0.04, 0.1)); over(e, blend(C.cloudD, C.white, soft(-0.05, 0.4, y)), 0.07, 0.12, 0.4, 0, 0.5);
+    } else if (k === 5) { // two coins, one on the other
+      for (const [cx, cy] of [[-0.2, 0.17], [0.19, -0.15]]) { const u = x - cx, v = y - cy, d = Math.hypot(u, v), X = Math.abs(u); over(d - 0.44, C.gold, 0.06, 0.05, 0.3, 0.12, 0.6); if (d < 0.36) h -= 0.018 * (1 - soft(0.32, 0.36, d)); over(limb(u, v, 0, -0.27, 0, 0.14, 0.02), C.goldD, 0.02, 0.02, 0.35, 0.1); over(Math.min(egg(X, v, 0, 0.21, 0.05, 0.085, 0), ...[0.12, 0.01, -0.1].map(q => egg(X, v, 0.085, q, 0.045, 0.085, -0.52))), C.goldL, 0.045, 0.045, 0.28, 0.1, 0.6); }
     } else { // wagon wheel with a cream middle
       const m = clamp(0.5 - (r - 0.87) / aa), g0 = blend(C.gold, rgb('#eda41f'), m); const gr = 1 - 0.4 * Math.exp(-Math.abs(r - 0.87) * 45); [c0, c1, c2] = g0.map(v => v * gr); ro = 0.34; me = 0.12;
       over(r - 0.735, rgb('#ffe9bf'), -0.04, 0.05, 0.5, 0); if (r < 0.735) { const g = 1 - 0.34 * Math.exp(-(0.735 - r) * 24); c0 *= g; c1 *= g; c2 *= g; }
@@ -275,8 +277,8 @@ const instances = (geo, m, list, { cast = false, get = true, color = false } = {
 };
 function* spaces(board, N, uni) {
   const pts = [[0.93, -0.03], [0.96, 0.11], [0.96, 0.125], [0.935, 0.2], [0.87, 0.24], [0.79, 0.225], [0.745, 0.205], [0, 0.24]].filter((_, i) => N.seg > 12 || (i !== 2 && i !== 6)), g = spin(pts, N.seg), p = g.attributes.position, uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) { const [r, y] = pts[i % pts.length], a = Math.atan2(p.getZ(i), p.getX(i)), q = y < 0.115 ? 0.79 : r / 0.96; uv.set([(0.5 + Math.cos(a) * q * 0.485) / 5, 0.5 + Math.sin(a) * q * 0.485], i * 2); }
-  g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('cell', new T.InstancedBufferAttribute(new Float32Array(board.nodes.map(n => TYPES.indexOf(n.type) / 5)), 1));
+  for (let i = 0; i < p.count; i++) { const [r, y] = pts[i % pts.length], a = Math.atan2(p.getZ(i), p.getX(i)), q = y < 0.115 ? 0.79 : r / 0.96; uv.set([(0.5 + Math.cos(a) * q * 0.485) / 6, 0.5 + Math.sin(a) * q * 0.485], i * 2); }
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('cell', new T.InstancedBufferAttribute(new Float32Array(board.nodes.map(n => TYPES.indexOf(n.type) / 6)), 1));
   const m = skin({ ...(yield* medals(N.icon)), metalness: 1, roughness: 1 }, { uni, rim: 0.25, head: 'uniform vec4 uP[4]; varying float vHit;\n#ifdef USE_INSTANCING\nattribute float cell;\n#endif\n',
     vert: 'vHit = 0.0; for (int i = 0; i < 4; i++) if (distance(spot, uP[i].xy) < 0.2) { transformed.y -= uP[i].z; vHit += uP[i].w; }',
     glow: 'outgoingLight += vHit * (diffuseColor.rgb * 1.1 + vec3(0.5, 0.4, 0.12));' });

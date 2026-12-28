@@ -27,7 +27,7 @@ const enter = async (p, who, code) => { const { page } = p; if (!await page.loca
 const snap = async (p, name) => { if (out) await p.page.screenshot({ path: `${out}/${name}-${p.name}.png` }); };
 // Presses whatever this phone may press, like somebody in a hurry.
 const robot = p => p.page.evaluate(() => {
-  const vis = e => e.checkVisibility({ visibilityProperty: true }) && !e.disabled, q = c => [...document.querySelectorAll(c)].filter(vis), l = [...q('.fcard .qm'), ...q('.fopt'), ...q('.farr'), ...q('.froll'), ...q('.mg .mgf .primary')]; const e = l[Math.floor(Math.random() * l.length)] || q('.mg .mgp')[0]; if (e) e.click();
+  const vis = e => e.checkVisibility({ visibilityProperty: true }) && !e.disabled, q = c => [...document.querySelectorAll(c)].filter(vis), l = [...q('.fcard .qm'), ...q('.fopt'), ...q('.farr'), ...q('.froll'), ...q('.fsnack[aria-pressed=false]'), ...q('.mg .mgf .primary')]; const e = l[Math.floor(Math.random() * l.length)] || q('.mg .mgp')[0]; if (e) e.click();
   const { net, farm } = window.__jam, G = farm?.game; return { pressed: e?.className || '', round: G?.round, over: !!document.querySelector('.fcard.fin') };
 }).catch(() => ({}));
 const print = p => p.page.evaluate(() => { const { net, farm } = window.__jam, G = farm?.game; return G && { asked: net.asked, state: JSON.stringify([G.round, G.turn, G.order, G.players, G.stars, G.vs, G.deck, G.winner]) }; });
@@ -45,9 +45,11 @@ try {
   const code = await enter(dad, 'Dad'); assert.match(code, /^[A-Z]{4}$/); await kin.open('#join=' + code); await Promise.all([enter(kin, 'Kinleigh', code), enter(cuz, 'Somebody else', code), enter(tv, 'TV', code)]);
   await dad.page.waitForFunction(() => window.__jam.S.players.length === 3); assert.deepEqual((await dad.page.evaluate(() => window.__jam.S.players.map(p => p.name))).sort(), ['Cousin', 'Dad', 'Kinleigh']);
   assert.equal(await kin.page.locator('#btnStart').isVisible(), false, 'only the leader starts'); await rest(600); await Promise.all(all.map(p => snap(p, 'lobby')));
+  const many = async n => { await dad.page.click('#btnCount'); await dad.page.click(`#countNums button >> nth=${n - 2}`); await rest(450); await dad.page.click('#countDone'); }, says = t => Promise.all([dad, kin].map(p => p.page.waitForFunction(t => document.querySelector('#countText').textContent === t, t)));
+  await many(5); await says('3 of 5 players are in'); assert.equal(await kin.page.locator('#btnCount').isDisabled(), true); await snap(dad, 'count'); await many(3); await says('3 players'); await rest(450);
   await dad.page.click('#roomShow'); await rest(300); await snap(dad, 'invite'); await dad.page.keyboard.press('Escape');
-  let people = 3; if (opt('game', 'quick') !== 'quick') { // Mario Party needs five: two kids without a phone play on Dad's
-    for (; people < 5; people++) { await dad.page.click('.addp'); await dad.page.waitForFunction(n => window.__jam.S.players.length > n, people); await rest(450); } await dad.page.click(`[data-game=${opt('game')}]`); await tv.page.waitForFunction(g => window.__jam.S.game === g, opt('game')); }
+  let people = 3; if (opt('game', 'quick') !== 'quick') { // Mario Party needs four: a kid without a phone plays on Dad's
+    for (; people < 4; people++) { await dad.page.click('.addp'); await dad.page.waitForFunction(n => window.__jam.S.players.length > n, people); await rest(450); } await dad.page.click(`[data-game=${opt('game')}]`); await tv.page.waitForFunction(g => window.__jam.S.game === g, opt('game')); }
   if (+opt('rounds', 10) > 10) await dad.page.click(`[data-rounds="${opt('rounds')}"]`); await dad.page.click('#btnStart');
   await Promise.all(all.map(inGame)); await play(all, round(2)); await same(all, 'after a round'); await Promise.all(all.map(p => snap(p, 'round2')));
   let n = 2; const next = () => round(++n);

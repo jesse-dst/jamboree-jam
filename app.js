@@ -32,7 +32,7 @@ const GAMES = { // quick is built in; the others are played on a Switch
   jamboree: { short: 'Jamboree', name: 'Super Mario Party Jamboree' },
   smp: { short: 'Mario Party', name: 'Super Mario Party' },
 };
-const GAME_IDS = Object.keys(GAMES), SWITCH_IDS = GAME_IDS.slice(1), SWITCH_MIN = 5, TYPES = ['ffa', '1v3', '2v2'];
+const GAME_IDS = Object.keys(GAMES), SWITCH_IDS = GAME_IDS.slice(1), SWITCH_MIN = 4, TYPES = ['ffa', '1v3', '2v2'];
 const ICONS = {
   trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -64,7 +64,7 @@ function setMatch(m) { match.close(); S.matchup = m; S.mini = pickMini(m.type); 
 function rerollMini() { if (!S.matchup || S.busy || S.winners.length) return; S.mini = pickMini(S.matchup.type); sfx.pop(); updateChrome(); banner(S.mini, MODES[S.matchup.type].name); }
 const newHist = () => ({ played: {}, last: {}, soloDone: [], opp: {}, mate: {}, mix: [], rounds: 0 });
 const GAME_KEY = 'jamboree.game', kept = (() => { try { return localStorage.getItem(GAME_KEY); } catch (_) { return null; } })();
-const S = { phase: 'setup', play: 'farm', on: 'one', rounds: 10, players: [], game: Object.hasOwn(GAMES, kept) ? kept : 'quick', mode: 'ffa', round: 1, matchup: null, winners: [], hist: newHist(), nextId: 1, undo: [], busy: false, sound: true, coin: null };
+const S = { phase: 'setup', play: 'farm', on: 'one', count: 0, rounds: 10, players: [], out: [], game: Object.hasOwn(GAMES, kept) ? kept : 'quick', mode: 'ffa', round: 1, matchup: null, winners: [], hist: newHist(), nextId: 1, undo: [], busy: false, sound: true, coin: null };
 let stage = flatStage(), FLAT = false, farm = null; // the 3D stage takes over when it is built; until then taps on the player list just work
 const labels = new Map(); // id -> { nm, sc, last }
 
@@ -85,8 +85,9 @@ const face = (e, p) => { const u = icon(p); if (u) { e.style.backgroundImage = `
 async function drawIcons() { // one at a time, so the page never freezes for long
   drawn = true; for (const p of S.players) { await sleep(0); const b = $$('#setupRoster .look')[S.players.indexOf(p)]; if (b) face(b, p); else icon(p); }
 }
-const ROSTER_KEY = 'jamboree.roster.v5', OLD_KEY = 'jamboree.roster.v4';
-function saveRoster() { if (lobby?.inside()) return; try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(p => ({ name: p.name, look: p.look, who: p.who, guest: p.guest, photo: p.photo, tone: p.tone })))); } catch (_) { toast('Could not save the players on this device'); } }
+const ROSTER_KEY = 'jamboree.roster.v5', OLD_KEY = 'jamboree.roster.v4', OUT_KEY = 'jamboree.out.v1'; // out: people who sit out keep their picture, color and character
+const plain = p => ({ name: p.name, look: p.look, who: p.who, guest: p.guest, photo: p.photo, tone: p.tone });
+function saveRoster() { if (lobby?.inside()) return; try { localStorage.setItem(ROSTER_KEY, JSON.stringify(S.players.map(plain))); localStorage.setItem(OUT_KEY, JSON.stringify(S.out.map(plain))); } catch (_) { toast('Could not save the players on this device'); } }
 function loadRoster() { // the last version kept the family as picture cut-outs; turn those into their 3D characters
   const read = k => { try { const a = JSON.parse(localStorage.getItem(k)); return Array.isArray(a) && a.length >= 2 && a.length <= 8 && a.every(q => q && typeof q === 'object') ? a : null; } catch (_) { return null; } };
   return read(ROSTER_KEY) || read(OLD_KEY)?.map(q => { const m = /family\/([a-z]+)/.exec(q.cut?.src || q.photo || ''); return m ? { ...q, who: m[1], photo: null } : q; });
@@ -300,10 +301,12 @@ function updateChrome() {
   $$('#setupPlay button').forEach(b => { const on = b.dataset.play === S.play; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $$('#setupRounds button').forEach(b => { const on = +b.dataset.rounds === S.rounds; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const room = lobby?.inside(), may = !room || lobby.net.leads(), quick = S.game === 'quick';
+  const here = S.players.length, want = room ? Math.max(S.count, here) : here; // in a room the leader says how many to wait for
+  $('#rowCount').hidden = S.on === 'phones' && !room; $('#btnCount').disabled = !may; $('#countText').textContent = room && want > here ? `${here} of ${want} players are in` : `${here} player${here === 1 ? '' : 's'}`;
   $('#rowRounds').hidden = !isFarm; $('#setupPlay').parentNode.hidden = S.on === 'phones';
   $$('#setupOn button').forEach(b => { const on = b.dataset.on === S.on; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('#btnStart').lastChild.textContent = isFarm ? 'Start the game' : 'Start the party'; $('#btnStart').hidden = S.on === 'phones' && !(room && may); $('#btnStart').disabled = S.players.length < 2;
-  $('#modeHelp').textContent = S.on === 'phones' && !room ? 'Everybody opens this page and plays from their own phone.' : room && S.players.length < 2 ? 'Tap Invite, so the others can scan the code.' : !may ? `${lobby.leader()} starts the game` : isFarm ? `Roll around the farm for stars. A ${quick ? 'quick match-up' : 'mini-game'} ends every round.` : MODES[quick ? '1v1' : S.mode].help;
+  $('#modeHelp').textContent = S.on === 'phones' && !room ? 'Everybody opens this page and plays from their own phone.' : room && here < 2 ? 'Tap Invite, so the others can scan the code.' : room && want > here ? `Waiting for ${want - here} more. Tap Invite to show the code.` : !may ? `${lobby.leader()} starts the game` : isFarm ? `Roll around the farm for stars. A ${quick ? 'quick match-up' : 'mini-game'} ends every round.` : MODES[quick ? '1v1' : S.mode].help;
   $$('#setupGames [data-game]').forEach(b => { const on = b.dataset.game === S.game; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.disabled = !may; });
   $$('#setupRounds button').forEach(b => { b.disabled = !may; }); $('#gameDice').hidden = quick || !may; $('#setupGames').parentNode.hidden = S.on === 'phones' && !room; if (S.on === 'phones' && !room) $('#rowRounds').hidden = true;
   const toPlay = S.phase === 'play' && S.matchup?.type === '1v1' && !S.winners.length; $('#btnMatch').hidden = !toPlay; $('#btnMatch').disabled = S.busy || !$('#qOver').hidden; $('#btnNext').classList.toggle('primary', !toPlay);
@@ -373,7 +376,7 @@ const farmApi = {
 };
 // The farm is built in small steps while the family picks names, so Start is quick.
 let farmJob = null;
-const getFarm = () => (farmJob ||= import('./farm/ui.js?v=54').then(m => m.createFarm(farmApi)).then(f => (farm = f)).catch(err => { farmJob = null; throw err; }));
+const getFarm = () => (farmJob ||= import('./farm/ui.js?v=55').then(m => m.createFarm(farmApi)).then(f => (farm = f)).catch(err => { farmJob = null; throw err; }));
 const loading = on => { $('#fLoad').hidden = !on; $('#btnNew').disabled = on; }; // the sign covers the buttons, but a keyboard could still reach New game
 async function startFarm(room, own) { // room: everybody on their own phone, with the seed they all share. own = this phone in that room
   farm?.stop(); // the old game must not ask or answer anything once the numbers start again
@@ -394,7 +397,7 @@ async function startFarm(room, own) { // room: everybody on their own phone, wit
 }
 let asked = -1e9;
 function startGame() {
-  if (lobby.inside() && S.game !== 'quick' && S.players.length < SWITCH_MIN) { setGame('quick', true); toast('Mario Party needs 5 players. Tap Start for Quick games.'); return; }
+  if (lobby.inside() && S.game !== 'quick' && S.players.length < SWITCH_MIN) { setGame('quick', true); toast(`Mario Party needs ${SWITCH_MIN} players. Tap Start for Quick games.`); return; }
   if (lobby.inside()) { if (performance.now() - asked > 3000) { asked = performance.now(); lobby.net.send({ t: 'start' }); } return; } // every phone starts when the room says so; a double tap must not start two games
   if (S.play === 'farm') { startFarm(); return; }
   S.players.forEach(p => { p.name = nameOf(p); p.score = 0; });
@@ -473,7 +476,7 @@ function rosterRow(p, inGame) {
     pts.append(mk('minus', -1, 'Take away a point'), val, mk('plus', 1, 'Add a point')); row.append(pts);
   }
   const rm = el('button', 'rm'); rm.type = 'button'; rm.innerHTML = svg('x'); rm.setAttribute('aria-label', `Remove ${nameOf(p)}`);
-  const least = S.game === 'quick' ? 2 : SWITCH_MIN; rm.disabled = !room && S.players.length <= least; rm.title = rm.disabled ? (least > 2 ? 'Mario Party needs 5 players. Quick games can be played by 2.' : 'At least 2 players are needed') : 'Remove player';
+  const least = S.game === 'quick' ? 2 : SWITCH_MIN; rm.disabled = !room && S.players.length <= least; rm.title = rm.disabled ? (least > 2 ? `Mario Party needs ${SWITCH_MIN} players. Quick games can be played by 2.` : 'At least 2 players are needed') : 'Remove player';
   rm.addEventListener('click', () => { if (!room) { removePlayer(p); return; } const all = lobby.net.room?.players || [], by = all.find(q => q.id === p.id)?.by; if (by === lobby.net.me || by == null || all.filter(q => q.by === by).length > 1) lobby.net.send({ t: 'seat', do: 'drop', id: p.id }); else lobby.kick(by, nameOf(p)); });
   if (mayEdit(p)) row.append(rm);
   return row;
@@ -484,7 +487,7 @@ function renderRosters() {
   $('#setupRoster').textContent = ''; $('#dlgRoster').textContent = '';
   S.players.forEach(p => box.append(rosterRow(p, inGame)));
   if (lobby.inside()) { if (S.players.length < 8) { const a = el('button', 'addp'); a.type = 'button'; a.innerHTML = svg('plus'); const own = watcher(lobby.net.room?.members.find(m => m.id === lobby.net.me)); a.append(own ? `Play as ${own}` : 'Add somebody here'); if (!own) a.title = 'For somebody without a phone: they play on yours'; a.addEventListener('click', () => { sfx.pop(); lobby.net.send({ t: 'seat', do: 'add', name: own || freshName() }); }); box.append(a); } }
-  else if (S.players.length < 8) for (const f of [...FAMILY.filter(q => !playing(q.who)).slice(0, 7 - S.players.length), null]) { // family who sat out get a button of their own, as far as the 8 places reach
+  else if (inGame && S.players.length < 8) for (const f of [...FAMILY.filter(q => !playing(q.who)).slice(0, 7 - S.players.length), null]) { // family who sat out get a button of their own, as far as the 8 places reach
     const a = el('button', 'addp'); a.type = 'button'; a.innerHTML = svg('plus'); a.append(`Add ${f ? f.name : 'player'}`); if (f) a.dataset.who = f.who;
     a.addEventListener('click', () => {
       const p = addPlayer(f);
@@ -496,7 +499,7 @@ function renderRosters() {
   }
 }
 function removePlayer(p) {
-  S.players = S.players.filter(q => q !== p);
+  S.players = S.players.filter(q => q !== p); if (S.phase === 'setup') S.out = [...S.out, p].slice(-12);
   if (S.phase === 'play') {
     const m = S.matchup;
     if (m.bench.includes(p.id)) m.bench = m.bench.filter(i => i !== p.id);
@@ -504,6 +507,40 @@ function removePlayer(p) {
   }
   sfx.undo(); renderRosters(); sync();
 }
+
+/* ---------- how many are playing, and who ---------- */
+const countBtns = [2, 3, 4, 5, 6, 7, 8].map(n => { const b = el('button', '', n); b.type = 'button'; b.addEventListener('click', () => { sfx.pop(); CT.n = n; showCount(); }); return b; });
+const CT = { n: 0, all: [], on: new Set() }; $('#countNums').append(...countBtns); // all: everybody who could play; on: who does
+function openCount() {
+  const room = lobby.inside(); CT.n = room ? Math.max(2, S.count, S.players.length) : S.players.length; CT.on = new Set(room ? [] : S.players); CT.all = room ? [] : [...S.players, ...S.out.filter(p => !p.who || !playing(p.who))];
+  if (!room) for (const f of FAMILY) if (!CT.all.some(p => p.who === f.who)) CT.all.push({ ...f, away: f, guest: 0, photo: null });
+  drawn = true; showCount(); $('#dlgCount').showModal();
+}
+function showCount() {
+  const room = lobby.inside(), more = CT.n - CT.on.size, say = $('#countSay'), here = S.players.length;
+  countBtns.forEach((b, i) => { b.setAttribute('aria-pressed', i + 2 === CT.n); b.disabled = room && i + 2 < here; });
+  say.textContent = room ? (CT.n > here ? `${here} of ${CT.n} are in. Waiting for ${CT.n - here} more.` : 'Everybody is in!') : more < 0 ? `Tap ${-more === 1 ? 'the one' : `the ${-more}`} sitting out` : more > 0 ? `Tap ${more} more` : 'All set!';
+  $('#countDone').disabled = !room && more !== 0; $('#countNote').textContent = CT.n < SWITCH_MIN ? `Mario Party needs ${SWITCH_MIN} players or more.` : '';
+  $('#countWho').hidden = room; if (room) return;
+  const tile = (name, on, press) => { const b = el('button', 'gpick'), pic = el('span', 'gpic'); b.type = 'button'; b.append(pic, name); if (on != null) b.setAttribute('aria-pressed', on); b.addEventListener('click', () => { sfx.pop(); press(); showCount(); }); return [b, pic]; };
+  const flip = p => { const even = CT.on.size === CT.n; if (!CT.on.delete(p)) CT.on.add(p); if (even) CT.n = Math.min(8, Math.max(2, CT.on.size)); }; // nobody picked a number first, so it follows the faces
+  const tiles = CT.all.map(p => { const [b, pic] = tile(nameOf(p), CT.on.has(p), () => flip(p)); face(pic, p); return b; });
+  if (CT.all.length < 16) { const [b, pic] = tile('Somebody else', null, () => { let n = CT.all.length + 1; while (CT.all.some(q => q.name === `Player ${n}`)) n++; const first = taken => [0, 1, 2, 3, 4, 5, 6, 7].find(i => !CT.all.some(q => taken(q) === i)) ?? 0, look = first(q => q.look), p = { name: `Player ${n}`, look, guest: CT.all.some(q => !q.who && q.guest === look) ? first(q => (q.who ? -1 : q.guest)) : look, photo: null, isNew: true }; CT.all.push(p); flip(p); }); pic.innerHTML = svg('plus'); tiles.push(b); }
+  $('#countWho').replaceChildren(...tiles);
+}
+$('#btnCount').addEventListener('click', () => { sfx.pop(); openCount(); });
+$('#countDone').addEventListener('click', () => {
+  $('#dlgCount').close(); if (lobby.inside()) { lobby.net.send({ t: 'set', count: CT.n }); return; }
+  const now = S.players; S.out = CT.all.filter(p => !CT.on.has(p) && !p.away && !p.isNew).slice(-12); S.players = now.filter(p => CT.on.has(p));
+  for (const p of CT.all) if (CT.on.has(p) && !now.includes(p)) {
+    if (p.away) { addPlayer(p.away); continue; }
+    const q = addPlayer(), free = (k, all = S.players) => !all.some(r => r !== q && r[k] === p[k]); if (free('look')) q.look = p.look; if (p.who || free('guest', S.players.filter(r => !r.who))) q.guest = p.guest; // the same person as on the tile
+    if (!p.isNew) Object.assign(q, { name: p.name, who: p.who, photo: p.photo, tone: p.tone });
+  }
+  const guest = CT.all.some(p => p.isNew && CT.on.has(p));
+  if (S.players.length < SWITCH_MIN && S.game !== 'quick') { setGame('quick', true); toast(`Quick games, because Mario Party needs ${SWITCH_MIN}`); }
+  renderRosters(); drawIcons(); sync(); if (guest) $$('#setupRoster input').at(-1).select(); // ready to type their name
+});
 
 /* ---------- character picker for guests ---------- */
 function openLook(p) {
@@ -663,7 +700,7 @@ const lobby = createLobby({
     S.players = list.map(q => { const p = S.players !== homeTeam && byId(q.id) || { id: q.id, photo: null, tone: null, score: 0 }; const name = typing && p.name === typing.value ? p.name : q.name; return Object.assign(p, { name, who: Object.hasOwn(LOOKS, q.who || '') ? q.who : null, guest: q.guest, look: q.look }); });
     for (const p of S.players) if (S.phase === 'setup' && lobby.net.owns(p.id) && adopt(p)) { const f = FAMILY.find(q => q.who === p.who); if (!S.players.some(q => q !== p && q.look === f.look)) p.look = f.look; tell(p); }
   },
-  draw() { if (S.phase === 'farm') { updateChrome(); return; } if (!document.activeElement?.closest?.('.prow input:not([readonly])')) renderRosters(); drawIcons(); sync(); },
+  draw() { if ($('#dlgCount').open) showCount(); if (S.phase === 'farm') { updateChrome(); return; } if (!document.activeElement?.closest?.('.prow input:not([readonly])')) renderRosters(); drawIcons(); sync(); },
   home() { if (S.phase !== 'setup') toSetup(); if (homeTeam) S.players = homeTeam; homeTeam = null; renderRosters(); drawIcons(); sync(); },
 });
 $$('#setupOn button').forEach(b => b.addEventListener('click', () => { S.on = b.dataset.on; if (S.on === 'phones') S.play = 'farm'; sfx.pop(); lobby.show(); updateChrome(); }));
@@ -680,7 +717,7 @@ $('#btnPlayers').addEventListener('click', openPlayers);
 $('#btnResults').addEventListener('click', openResults);
 $('#btnNew').addEventListener('click', () => { if (!S.busy && !S.coin) $('#dlgNew').showModal(); });
 function setGame(g, quiet) {
-  if (g !== 'quick' && S.players.length < SWITCH_MIN) { toast('Mario Party needs 5 players or more'); return; }
+  if (g !== 'quick' && S.players.length < SWITCH_MIN) { toast(`Mario Party needs ${SWITCH_MIN} players or more`); return; }
   if (lobby.inside()) lobby.net.send({ t: 'set', rounds: S.rounds, game: g }); else try { localStorage.setItem(GAME_KEY, g); } catch (_) { /* not kept then */ }
   const other = (S.game === 'quick') !== (g === 'quick'); S.game = g; if (S.matchup && S.phase === 'play') { if (other) { setMatch(gen(typeFor(S.mode))); S.winners = []; sync(); } else S.mini = pickMini(S.matchup.type); } if (S.phase === 'setup') renderRosters(); updateChrome(); if (!quiet) { sfx.pop(); toast(`Playing ${GAMES[g].name}`); }
 }
@@ -737,18 +774,21 @@ function flatStage() {
 }
 
 async function init() {
-  (loadRoster() || FAMILY).forEach(q => {
+  const wake = q => { // somebody as they were saved on this device
     const p = addPlayer(), hex = /^#[0-9a-f]{6}$/; p.name = String(q.name || p.name).slice(0, 10);
     if (Number.isInteger(q.look) && q.look >= 0 && q.look < 8) p.look = q.look;
     p.guest = GUESTS.some(g => g[0] === q.guest) ? q.guest : p.look; // before guests could pick, their color decided
     if (typeof q.who === 'string' && Object.hasOwn(LOOKS, q.who)) p.who = q.who;
     if (typeof q.photo === 'string' && q.photo.startsWith('data:image/')) { p.photo = q.photo; p.tone = hex.test(q.tone?.skin) && hex.test(q.tone?.hair) ? q.tone : null; }
-  });
+  };
+  let out = []; try { out = JSON.parse(localStorage.getItem(OUT_KEY)) || []; } catch (_) { /* nobody sat out */ }
+  for (const q of Array.isArray(out) ? out.slice(-12) : []) if (q && typeof q === 'object') { S.players = []; wake(q); S.out.push(S.players[0]); }
+  S.players = []; (loadRoster() || FAMILY).forEach(wake);
   if (S.players.length < SWITCH_MIN) S.game = 'quick'; S.players.forEach(adopt); lobby.arrive(); renderRosters(); updateChrome();
   await new Promise(ok => requestAnimationFrame(() => setTimeout(ok))); await drawIcons(); // the list shows at once, then the round pictures one by one, then the 3D with its name tags
   try {
     if (new URLSearchParams(location.search).has('flat')) throw new Error('flat mode requested');
-    const mod = await import('./stage.js?v=54');
+    const mod = await import('./stage.js?v=55');
     stage = await mod.createStage({ canvas: $('#gl'), host: $('#stage'), onTap: tap, reduced: REDUCED });
   } catch (err) {
     console.warn('3D board unavailable, using the flat board:', err && err.message);

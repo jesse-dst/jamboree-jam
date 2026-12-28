@@ -1,11 +1,10 @@
 // Farm Party: screens around the 3D board. Runs the rules in core.js and shows every step.
-import { buildBoard, createGame, rollOrder, takeTurn, current, standings, doubled, pickMini, miniPrize, player, needFor, placeName, lcg, LOCS, VEHICLES, ALLIES, RULES } from './core.js';
+import { buildBoard, createGame, rollOrder, takeTurn, current, standings, doubled, pickMini, miniPrize, player, snackDie, needFor, placeName, lcg, LOCS, VEHICLES, ALLIES, RULES } from './core.js';
 import { ROAD } from './map.js';
 import { LOOKS, portrait } from '../cast.js';
 import { quickHost } from '../quick/play.js';
 
 const STAR = '<svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>';
-const BOLT = '<svg class="ic bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M12 5l7 7-7 7"/></svg>';
 const ROAD_WORD = { drive: 'Yellow', field: 'Green', truck: 'Orange' };
 const KIND_NAME = { mario: 'Mario Party', flip7: 'Flip 7' };
@@ -71,17 +70,14 @@ export async function createFarm(api) {
       const top = el('div', 'fp1'), s = el('span', 'fst' + (p === lead && p.stars > 0 ? ' lead' : ''));
       s.innerHTML = STAR; s.append(String(p.stars));
       top.append(dot(id), el('span', 'fnm' + (p.name.length > 8 ? ' long' : ''), p.name), s, price(p.coins));
-      const bot = el('div', 'fp2'), bar = el('span', 'en' + (p.energy < 35 ? ' low' : p.energy < 65 ? ' mid' : '')), f = el('i');
-      f.style.width = Math.round(p.energy) + '%'; bar.append(f); bar.title = `Energy ${Math.round(p.energy)}`;
-      const sn = el('span', 'fsn'); sn.append(el('i', 'ic snack'), String(p.snacks));
-      bot.insertAdjacentHTML('beforeend', BOLT); bot.append(bar, sn);
+      const bot = el('div', 'fp2'), sn = el('span', 'fsn'); sn.append(el('i', 'ic snack'), String(p.snacks)); sn.title = 'Snacks'; bot.append(sn);
       const gear = (cls, title) => { const g = el('span', 'gear ' + cls); g.title = title; kit.push(title); bot.append(g); return g; };
       if (p.vehicle) gear(p.vehicle, VEHICLES[p.vehicle].name);
       if (p.tractor) gear('tractor', 'Tractor');
       if (p.truck) gear('truck', 'Feed truck');
       if (p.ally) { const { key, turns } = p.ally, g = gear('pal', ALLIES[key].name + (turns ? `, ${turns} more turn${turns > 1 ? 's' : ''}` : '')), i = el('i'); i.style.backgroundImage = `url("${helperPic(key)}")`; g.append(i, turns ? String(turns) : ''); }
       c.append(top, bot); box.append(c);
-      c.setAttribute('aria-label', `${p.name}: ${p.stars} stars, ${p.coins} coins, energy ${Math.round(p.energy)}${kit.map(k => ', ' + k).join('')}`);
+      c.setAttribute('aria-label', `${p.name}: ${p.stars} stars, ${p.coins} coins, ${p.snacks} snack${p.snacks === 1 ? '' : 's'}${kit.map(k => ', ' + k).join('')}`);
       stage.setGear(id, rideOf(p), allyOf(p));
     }
     stage.setStars(G.stars);
@@ -124,10 +120,11 @@ export async function createFarm(api) {
     const out = {};
     if (o.dice) {
       const row = el('div', 'fdice');
-      out.dice = o.dice.map(d => { const w = el('div', 'dw'), f = el('div', 'die' + (d.ally ? ' ally' : d.who !== 'You' ? ' veh' : ''), d.value != null ? String(d.value) : '?'); w.append(f, el('small', '', d.who === 'You' ? `1-${d.sides}` : d.who)); row.append(w); return f; });
+      out.dice = o.dice.map(d => { const w = el('div', 'dw'), f = el('div', 'die' + (d.snack ? ' snk' : d.ally ? ' ally' : d.who !== 'You' ? ' veh' : ''), d.value != null ? String(d.value) : '?'); w.append(f, el('small', '', d.who === 'You' ? `1-${d.sides}` : d.who)); row.append(w); return f; });
       box.append(row);
     }
     if (o.msg) { const m = el('div', 'fmsg'); m.append(el('b', '', o.msg)); if (o.sub) m.append(el('small', '', o.sub)); box.append(m); }
+    if (o.eat) { out.eat = btn('', 'sm fsnack'); out.eat.append(el('i', 'ic snack'), o.eat.on ? 'Yum!' : '+1 die'); out.eat.setAttribute('aria-pressed', o.eat.on); out.eat.setAttribute('aria-label', o.eat.on ? 'Keep the snack' : 'Eat a snack and roll one more die'); box.append(out.eat); }
     if (o.roll) { out.roll = btn('Roll', 'primary froll'); box.append(out.roll); }
     return out;
   }
@@ -182,11 +179,16 @@ export async function createFarm(api) {
       const f = 392 * 2 ** (G.players.indexOf(p) / 6); tone(f, 0, 0.13, 'triangle', 0.13); tone(f * 1.335, 0.12, 0.22, 'triangle', 0.13); // everybody has their own two notes
       $('#fBanner').style.setProperty('--c', meta.get(p.id).color); sign(`${p.name}'s turn`, '', 'turn', 1300);
       if (net?.owns(p.id)) navigator.vibrate?.(60);
-      await ask(p.id, done => {
-        const t = turn(p, { dice, roll: true }), go = () => { keyFn = null; done(1); }; t.roll.addEventListener('click', go, { once: true }); keyFn = k => (k === ' ' || k === 'enter') && (go(), true); t.roll.focus({ preventScroll: true });
-        return () => { keyFn = null; };
+      let on = false; const said = await ask(p.id, done => {
+        on = false; const go = () => { keyFn = null; done(on ? 'snack' : 1); }, flip = () => { on = !on; sfx.pop(); stage.showDice(p.id, on ? [...dice, snackDie()] : dice); show(); };
+        const show = () => { const t = turn(p, { dice: on ? [...dice, snackDie()] : dice, roll: true, eat: p.snacks ? { on } : null }); t.roll.addEventListener('click', go, { once: true }); t.eat?.addEventListener('click', flip); t.roll.focus({ preventScroll: true }); };
+        show(); keyFn = k => ((k === ' ' || k === 'enter') && (go(), true)) || (k === 's' && p.snacks > 0 && (flip(), true));
+        return () => { keyFn = null; if (on) { on = false; stage.showDice(p.id, dice); } };
       }, wait => { if (wait.length) turn(p, { dice }); });
+      if (on && said !== 'snack') stage.showDice(p.id, dice); // somebody else rolled for them meanwhile
+      return said;
     },
+    async snack(p, dice) { sync(); stage.showDice(p.id, dice); turn(p, { dice }); toast(`${p.name} eats a snack and rolls one more die`, 'good', p.id); await wait(650); },
     async rolled(p, dice, total) {
       signDown(); if (stage.view === 'map') { setView('follow'); stage.hero(p.id); }
       const t = turn(p, { dice: dice.map(d => ({ ...d, value: null })), msg: 'Rolling' });
@@ -246,9 +248,10 @@ export async function createFarm(api) {
       await sign(value > 1 ? 'Two stars!' : 'Star!', from ? `${p.name} takes it from ${from.name}` : `${p.name} buys ${value > 1 ? 'a double star' : 'a star'}`, 'star', 2300);
     },
     async starMoved(star) { // fly over and show everybody where it is, then come back
+      const need = { FM: 'field', Y: 'truck' }[star.loc];
       if (stage.view === 'map') setView('follow');
       stage.setStars(G.stars); sfx.pop();
-      await mine(Promise.all([stage.visitStar(star.loc, 1700), sign(`${star.value > 1 ? 'Double star' : 'Star'} at ${placeName(star.loc)}`, `Get there with ${RULES.star} coins`, 'gold')]));
+      await mine(Promise.all([stage.visitStar(star.loc, 1700), sign(`${star.value > 1 ? 'Double star' : 'Star'} at ${placeName(star.loc)}`, need ? `Needs ${needFor(need)} and ${RULES.star} coins` : `${star.near ? 'Get there' : 'Drive there'} with ${RULES.star} coins`, 'gold')]));
       stage.focus();
     },
     async round(title, news) { sync(); sfx.win(); await sign(title, news, 'gold', news ? 2800 : 1000); },
@@ -267,7 +270,7 @@ export async function createFarm(api) {
     async space(p, kind, text) {
       stage.pulse(p.node); sync();
       if (kind === 'loc') { if (text) toast(text, 'info', p.id); await wait(900); return; } // a place with nothing to do still gets its moment
-      const good = kind === 'blue'; stage.react(p.id, good ? 'cheer' : 'sad'); popText(p.id, text, kind); stage.burst(p.id, good ? 'coin' : 'bad', good ? 12 : 8); if (good) sfx.pop(); else sfx.undo();
+      const good = kind !== 'red'; stage.react(p.id, good ? 'cheer' : 'sad'); popText(p.id, text, good ? 'blue' : kind); stage.burst(p.id, good ? 'coin' : 'bad', kind === 'rich' ? 24 : good ? 12 : 8); if (good) sfx.pop(); else sfx.undo();
       await wait(1200);
     },
     async duel(p, q, winner, c, played) {
@@ -332,7 +335,7 @@ export async function createFarm(api) {
         const pickName = () => { nm.textContent = api.mini(m.type); nm.classList.remove('pop'); void nm.offsetWidth; nm.classList.add('pop'); tell(m.a, nm.textContent, g.textContent); };
         g.addEventListener('click', () => { api.nextGame(); g.textContent = api.game().name; pickName(); });
         again.addEventListener('click', () => { sfx.pop(); showMario(); }); other.addEventListener('click', () => { sfx.pop(); pickName(); });
-        top.append(g, other, again); body.replaceChildren(top, nm, who(m.a)); if (was) { nm.textContent = was.text; tell(m.a, was.text, was.game); } else pickName();
+        top.append(g, other, ...(m.bench.length ? [again] : [])); body.replaceChildren(top, nm, who(m.a)); if (was) { nm.textContent = was.text; tell(m.a, was.text, was.game); } else pickName();
         if (m.bench.length) body.append(el('p', 'mgbench', 'Sitting out: ' + m.bench.map(name).join(', ')));
         setWin(null, `Play it, then tap the winner. ${coins(prize)} to win.`);
       }
@@ -441,7 +444,7 @@ export async function createFarm(api) {
     if (press && e.repeat) { e.preventDefault(); return; } // a long press on Roll must not also pick a road
     if (press && on?.matches('button:not(.froll)')) return; // the browser presses the button itself
     if (k === 'm') setView(stage.view === 'map' ? 'follow' : 'map');
-    else if ((press || /^[1-9]$/.test(k)) && keyFn?.(k)) e.preventDefault();
+    else if ((press || /^[1-9s]$/.test(k)) && keyFn?.(k)) e.preventDefault();
   });
   addEventListener('pointerdown', () => $('#farm').classList.remove('keys'));
   function measure() { // how big text is, and the part of the board arrows may use

@@ -80,9 +80,10 @@ const dog = g => {
   for (const x of [0.52, 0.94]) oval(g, x, -1.74, 0.09, 0.1, '#e9a04a', 0.03, '#0e0c10'), oval(g, x, -1.74, 0.045, 0.055, '#14100f'); oval(g, 0.78, -1.46, 0.11, 0.08, '#14100f'); rod(g, [[0.4, -1.2], [0.95, -1.18]], 0.13, '#e23b3b');
 };
 const peg = ({ skin, hair, hat, band, top, pants, beard, long }) => g => { // a little wooden neighbor
-  shadow(g, 0, 0, 0.62, 0.2); for (const s of [-1, 1]) rod(g, [[s * 0.2, -0.8], [s * 0.2, -0.12]], 0.36, INK), rod(g, [[s * 0.2, -0.8], [s * 0.2, -0.14]], 0.26, pants); if (long) box(g, -0.52, -2.35, 1.04, 1.1, hair, 0.07, 0.4);
+  shadow(g, 0, 0, 0.62, 0.2); for (const s of [-1, 1]) rod(g, [[s * 0.2, -0.8], [s * 0.2, -0.12]], 0.36, INK), rod(g, [[s * 0.2, -0.8], [s * 0.2, -0.14]], 0.26, pants); if (long) box(g, -0.62, -2.4, 1.24, 1.35, hair, 0.08, 0.45);
   poly(g, [[-0.42, -1.5], [0.42, -1.5], [0.5, -0.65], [-0.5, -0.65]], top, 0.09); for (const s of [-1, 1]) rod(g, [[s * 0.45, -1.38], [s * 0.62, -0.85]], 0.3, INK), rod(g, [[s * 0.45, -1.38], [s * 0.62, -0.85]], 0.2, top), oval(g, s * 0.63, -0.78, 0.11, 0.11, skin, 0.04);
   oval(g, 0, -2, 0.52, 0.52, hair, 0.08); oval(g, 0, -1.92, 0.42, 0.44, skin); if (beard) { g.beginPath(); g.arc(0, -1.86, 0.44, 0.15, Math.PI - 0.15); g.closePath(); ink(g, hair, 0); } for (const s of [-1, 1]) oval(g, s * 0.16, -1.98, 0.06, 0.08, '#2a1710'); g.beginPath(); g.arc(0, -1.88, 0.15, 0.3, Math.PI - 0.3); ink(g, null, 0.05, beard ? '#fff' : '#a5402f');
+  if (!hat) { g.beginPath(); g.ellipse(0, -2.08, 0.46, 0.4, 0, Math.PI, TAU); g.quadraticCurveTo(0.1, -2.3, -0.46, -2.02); ink(g, hair, 0); }
   if (hat) { oval(g, 0, -2.24, band ? 0.78 : 0.5, 0.17, hat, 0.07); g.beginPath(); g.ellipse(0, -2.26, 0.42, 0.42, 0, Math.PI, TAU); g.closePath(); ink(g, hat, 0.07); if (band) rod(g, [[-0.38, -2.32], [0.38, -2.32]], 0.11, band); }
 };
 const tree = (c, blobs, h) => g => {
@@ -109,7 +110,7 @@ const RIDES = {
     poly(g, [[-1.9, -1.7], [-0.9, -1.45], [0.5, -1.05], [1.1, -1.6], [2, -1.15], [1.9, -0.65], [-1.7, -0.65]], '#e0352b', 0.1); poly(g, [[-1.5, -1.2], [-0.4, -1], [0.3, -0.75], [-1.5, -0.75]], '#2d2b30', 0); rod(g, [[1.15, -1.42], [1.8, -1.12]], 0.09, '#ff9a8c'); oval(g, 1.82, -1, 0.14, 0.1, '#ffe07a', 0.05); wheel(g, -1.25, -0.62, 0.62, '#e0352b'); wheel(g, 1.35, -0.62, 0.62, '#e0352b'); } },
 };
 const parked = k => g => { shadow(g, 0.1, 0, 2.2, 0.4); RIDES[k].back(g); RIDES[k].body(g); };
-const DENIM = '#3f66a6', WHO = { concon: { skin: '#f5b792', hair: '#e6c680', top: '#f1ebe0', pants: '#3f6a9e', long: true }, rooster: { skin: '#f0a67c', hair: '#80583a', hat: '#6a5a4a', top: '#c2b49c', pants: '#a26f3c' }, hehe: { skin: '#f0b08a', hair: '#6f3420', hat: '#8a7060', band: '#3a2b22', top: '#33323b', pants: DENIM, long: true }, flip: { skin: '#f0ad86', hair: '#33211a', hat: '#3b3639', band: '#d9b04a', top: '#f4f4f6', pants: '#33558f', beard: true }, kale: { skin: '#f5b48e', hair: '#3c261c', top: '#b9aee2', pants: '#3d5f98' } }; // the clothes they wear in cast.js
+const DENIM = '#3f66a6', WHO = { concon: { skin: '#f5b792', hair: '#e2b75c', top: '#d9bd8e', pants: '#3f6a9e', long: true }, rooster: { skin: '#f0a67c', hair: '#80583a', hat: '#6a5a4a', top: '#c2b49c', pants: '#a26f3c' }, hehe: { skin: '#f0b08a', hair: '#6f3420', hat: '#8a7060', band: '#3a2b22', top: '#33323b', pants: DENIM, long: true }, flip: { skin: '#f0ad86', hair: '#33211a', hat: '#3b3639', band: '#d9b04a', top: '#f4f4f6', pants: '#33558f', beard: true }, kale: { skin: '#f5b48e', hair: '#3c261c', top: '#b9aee2', pants: '#3d5f98' } }; // the clothes they wear in cast.js
 
 const THINGS = {
   home: [[-5, -6.2, 5, 1], g => {
@@ -165,11 +166,12 @@ const THINGS = {
 for (const k in WHO) THINGS['who-' + k] = [[-1, -2.9, 1, 0.4], peg(WHO[k])];
 for (const k in RIDES) for (const part of ['back', 'body']) THINGS[`${part}-${k}`] = [[-2.4, -3.5, 2.4, 0.3], g => { if (part === 'back') shadow(g, 0.1, 0, 2.2, 0.36); RIDES[k][part](g); }];
 
-/* ---------- the spaces, the same five kinds as on the 3D board ---------- */
-const MEDAL = { blue: ['#2473ff', '#1245c4', CREAM], red: ['#f5354a', '#a30f2b', CREAM], event: ['#27bd5b', '#0f8a40', CREAM], bad: ['#5a2f96', '#331863', CREAM], loc: ['#ffe9bf', '#c97a10', '#ffc52e'] };
+/* ---------- the spaces, the same six kinds as on the 3D board ---------- */
+const MEDAL = { blue: ['#2473ff', '#1245c4', CREAM], rich: ['#2473ff', '#1245c4', CREAM], red: ['#f5354a', '#a30f2b', CREAM], event: ['#27bd5b', '#0f8a40', CREAM], bad: ['#5a2f96', '#331863', CREAM], loc: ['#ffe9bf', '#c97a10', '#ffc52e'] };
 for (const type in MEDAL) THINGS[type] = [[-1.25, -1, 1.35, 1.35], g => {
   const [c, dark, rim] = MEDAL[type]; oval(g, 0.12, 0.38, 1.08, 0.88, 'rgba(45,25,5,.3)'); oval(g, 0, 0.22, 1, 0.8, dark, 0.08); oval(g, 0, 0, 1, 0.8, rim, 0.08); oval(g, 0, 0, 0.8, 0.64, c, 0.06, dark); g.save(); g.scale(1, TILT);
   if (type === 'blue') { oval(g, 0, 0, 0.57, 0.57, '#ffc52e', 0.07, '#b8730a'); rod(g, [[0, 0.42], [0, -0.2]], 0.08, '#9a5a08'); oval(g, 0, -0.34, 0.08, 0.13, '#9a5a08'); for (const y of [-0.17, 0.04, 0.25]) for (const s of [-1, 1]) oval(g, s * 0.13, y, 0.075, 0.13, '#9a5a08', 0, null, s * 0.55); }
+  else if (type === 'rich') for (const [x, y] of [[-0.2, -0.17], [0.19, 0.15]]) { oval(g, x, y, 0.42, 0.42, '#ffc52e', 0.07, '#b8730a'); rod(g, [[x, y + 0.26], [x, y - 0.12]], 0.07, '#9a5a08'); oval(g, x, y - 0.2, 0.06, 0.1, '#9a5a08'); for (const q of [-0.07, 0.08]) for (const s of [-1, 1]) oval(g, x + s * 0.1, y + q, 0.055, 0.1, '#9a5a08', 0, null, s * 0.55); }
   else if (type === 'red') rod(g, [[-0.36, 0], [0.36, 0]], 0.32, '#fff');
   else if (type === 'event') { rod(g, [[0, -0.42], [0, 0.08]], 0.27, '#fff'); oval(g, 0, 0.46, 0.17, 0.17, '#fff'); }
   else if (type === 'bad') { poly(g, [[0.1, -0.05], [-0.22, 0.3], [-0.02, 0.3], [-0.12, 0.68], [0.3, 0.16], [0.08, 0.16], [0.24, -0.05]], '#ffc52e', 0); for (const [x, y, r] of [[-0.28, -0.14, 0.2], [0.28, -0.12, 0.19], [0, -0.3, 0.26], [0, -0.1, 0.18]]) oval(g, x, y, r, r, '#efeafc'); }

@@ -84,6 +84,7 @@ main.mid{position:absolute;inset:0}
 .top>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:.45rem;font-family:var(--fd);white-space:nowrap;flex:none}
 .brand svg{width:var(--tap);height:var(--tap);flex:none;filter:drop-shadow(0 .14rem 0 var(--barn-d)) drop-shadow(0 .2rem .25rem rgba(50,24,6,.4))}
+.top>.status{pointer-events:none}.status>*{pointer-events:auto} /* the empty part must not cover the board */
 .status{flex:1;min-width:0;display:flex;align-items:center;gap:.5rem}
 .tools{display:flex;gap:.42rem}
 [data-phase=setup] .play-only{display:none!important}
@@ -153,6 +154,13 @@ main.mid{position:absolute;inset:0}
 .jrow{display:flex;align-items:center;gap:.45rem}.jrow span{color:var(--soft)}
 #joinCode{flex:1 1 5rem;width:5rem;font-family:var(--fd);font-weight:400;font-size:max(16px,1.35rem);letter-spacing:.14em;text-align:center}#joinCode::placeholder{color:#a58a63}
 .jrow .btn{flex:0 1 auto;padding:0 .9rem;font-size:1rem}
+.nums{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem}
+.nums button{height:max(3.1rem,44px);border-radius:.7rem;font-family:var(--fd);font-size:1.6rem;background:var(--white);box-shadow:inset 0 0 0 .08rem rgba(74,40,16,.38),0 .16rem 0 var(--edge)}
+.nums button[aria-pressed=true]{background:linear-gradient(180deg,var(--sun-l),var(--sun));box-shadow:inset 0 0 0 .14rem #a86604,0 .18rem 0 var(--sun-d)}
+#countSay{font-weight:600;color:var(--ink);text-align:center}
+#countWho .gpick[aria-pressed=false] .gpic{filter:grayscale(1);opacity:.55}#countWho .gpic{display:grid;place-items:center;width:min(100%,5rem,10dvh)}#countWho .gpic svg{width:50%;fill:none;stroke:var(--soft);stroke-width:2.6;stroke-linecap:round}
+#rowOn{flex:3 1 17rem}#rowCount{flex:2 1 9rem}
+#btnCount{flex:1;min-width:0;gap:.45rem;padding:0 .5rem 0 .7rem}#btnCount span{flex:1;text-align:left;font-size:1.05rem;white-space:nowrap}#btnCount:enabled::after{content:'';flex:none;width:.5rem;height:.5rem;margin:-.25rem .3rem 0 0;border:solid var(--barn-d);border-width:0 .2rem .2rem 0;rotate:45deg}
 .rbar{flex:1 0 100%;display:flex;align-items:center;gap:.5rem;min-height:var(--tap);padding:0 .3rem 0 .9rem;border-radius:.6rem;color:var(--cream);background:var(--board);box-shadow:inset 0 .09rem 0 rgba(255,226,170,.5),0 .16rem 0 var(--wood-dd)}
 .rbar b{flex:1;font-family:var(--fd);font-weight:400;font-size:1.75rem;letter-spacing:.12em;line-height:1;color:#ffd766;user-select:all}
 .prow.away .look::before{filter:grayscale(1);opacity:.6}.prow.away input{color:var(--soft)}.prow.away::after{content:'Away';flex:none;padding-right:.6rem;font-size:.8rem;color:var(--soft)}
@@ -338,10 +346,6 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
 .ic.st{fill:#ffc52e;stroke:#8a5206;stroke-width:1.9;stroke-linejoin:round}
 .ic.coin{border-radius:50%;background:radial-gradient(circle at 50% 50%,transparent 0 44%,rgba(138,75,0,.55) 45% 54%,transparent 55%),radial-gradient(circle at 34% 28%,#fff3b0,#ffc93a 58%,#eaa11b);border:.08rem solid #8a5206}
 .ic.snack{width:.86rem;height:.86rem;border-radius:50%;background:radial-gradient(circle at 34% 36%,#5b3010 13%,transparent 14%),radial-gradient(circle at 66% 58%,#5b3010 13%,transparent 14%),radial-gradient(circle at 42% 72%,#5b3010 10%,transparent 11%),#dc9c50;border:.07rem solid #8a5a22}
-.ic.bolt{z-index:1;width:.92rem;height:.92rem;margin-right:-.55rem;fill:#ffc52e;stroke:#8a5206;stroke-width:2;stroke-linejoin:round}
-.en{flex:0 1 1.95rem;min-width:.9rem;height:.6rem;border-radius:99rem;background:#cdb58c;overflow:hidden;box-shadow:inset 0 0 0 .07rem rgba(74,40,16,.55)}
-.en i{display:block;height:100%;border-radius:99rem;background:linear-gradient(180deg,#7ccf4c,#4a9e2c);transition:width .3s}
-.en.mid i{background:linear-gradient(180deg,#ffd04a,#f0a012)}.en.low i{background:linear-gradient(180deg,#ff7a5c,#d3321f)}
 /* what a player has, all in pictures, so a six year old can read them and they always fit */
 .gear{flex:none;display:inline-block;width:1.24rem;height:1rem;background:var(--i-pic) center/contain no-repeat}
 .gear.cart{--i-pic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22'%3E%3Cpath d='M4 2.5h18l1 2H3z' fill='%23fff6df' stroke='%237b5a3a' stroke-width='1.3' stroke-linejoin='round'/%3E%3Cpath d='M6 4.5V13M20 4.5l3 8' stroke='%237b5a3a' stroke-width='1.6'/%3E%3Cpath d='M3 11h8v3h8l1-3.5h5c2 0 3 2 3 4v2.5H3z' fill='%231fb5c9' stroke='%230c5966' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M7 8.5h2.5V12H7z' fill='%23f3dfb4' stroke='%237b5a3a'/%3E%3Ccircle cx='8.5' cy='17.5' r='3.6' fill='%232d2622'/%3E%3Ccircle cx='8.5' cy='17.5' r='1.5' fill='%23d8d2c8'/%3E%3Ccircle cx='23' cy='17.5' r='3.6' fill='%232d2622'/%3E%3Ccircle cx='23' cy='17.5' r='1.5' fill='%23d8d2c8'/%3E%3C/svg%3E")}
@@ -419,11 +423,11 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
 .fkey .sp svg{display:block;width:100%;height:100%}
 .how{grid-column:1/-1;list-style:none;padding:0 0 .45rem;display:grid;gap:.36rem;border-bottom:.08rem solid var(--edge)}
 .how li{display:flex;align-items:center;gap:.5rem}
-.how .hi{flex:none;width:1.5rem}.how .star,.how .snack{height:1.5rem}.how .star{background:var(--i-star) center/contain no-repeat}.how .en i{width:90%}
+.how .hi{flex:none;width:1.5rem}.how .star,.how .snack{height:1.5rem}.how .star{background:var(--i-star) center/contain no-repeat}.how .cart{height:1.5rem}
 .fboard:has(.fhow) .fbtns{visibility:hidden}
 /* the same three lines on a card of their own when the first game starts */
 .fhow{position:absolute;z-index:9;left:calc(var(--fl) + (100% - var(--fl))/2);bottom:calc(var(--sb) + .6rem);translate:-50% 0;width:max-content;max-width:calc(100% - var(--fl) - var(--sr) - 1rem);display:flex;align-items:center;gap:1.4rem;padding:.9rem 1.2rem 1rem;border-radius:.9rem;background:var(--sheet);font-size:1.25rem;font-weight:600;line-height:1.15;box-shadow:0 0 0 .1rem rgba(74,40,16,.5),0 .28rem 0 .1rem var(--edge),0 .9rem 1.6rem rgba(50,24,6,.5);animation:card .35s .3s cubic-bezier(.3,1.3,.5,1) both}
-.fhow .how{padding:0;border:0;gap:.55rem}.fhow .hi{width:2rem}.fhow .star,.fhow .snack{height:2rem}.fhow .en{height:.9rem}
+.fhow .how{padding:0;border:0;gap:.55rem}.fhow .hi{width:2rem}.fhow .star,.fhow .snack{height:2rem}.fhow .cart{height:2rem}
 
 /* turn bar: a long board with crate dice */
 .fturn{--focus:var(--cream);--keys:calc(var(--sr) + 7.9rem);position:absolute;z-index:5;left:calc(var(--fl) + (100% - var(--fl) - var(--fr) - var(--keys))/2);bottom:calc(var(--sb) + .2rem);translate:-50% 0;max-width:calc(100% - var(--fl) - var(--fr) - var(--keys) - .8rem);display:flex;align-items:center;gap:.7rem;min-height:3.9rem;padding:.42rem 1.05rem .48rem;border-radius:.9rem;color:var(--cream);
@@ -449,6 +453,9 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
 .fmsg small{font-size:.86rem;font-weight:500;color:var(--cream)}
 .btn.froll{height:max(3.05rem,44px);font-size:1.6rem;padding:0 1.9rem;--h:.24rem;animation:arr 1.3s ease-in-out infinite}
 .btn.froll:active{animation:none}
+.fturn:has(.fsnack){gap:.5rem}.fturn:has(.fsnack) .froll{padding:0 1.2rem}.fturn:has(.fsnack) .fwho{min-width:0;flex:0 1 auto}.fturn:has(.fsnack) .fwho b{font-size:1.1rem;overflow:hidden;text-overflow:ellipsis}.fturn:has(.fsnack):has(.dw:nth-child(3)) .fwho b{display:none}
+.btn.fsnack{flex:none;gap:.35rem;padding:0 .7rem;font-size:1.05rem}.btn.fsnack .ic{width:1.35rem;height:1.35rem}.btn.fsnack[aria-pressed=true]{--lip:var(--sun-d);background:linear-gradient(180deg,var(--sun-l),var(--sun))}
+.die.snk{--slat:#f6e3c0;--slat2:#dcb47c;--frame:#5b3010}
 
 /* ---------- cards over the board ---------- */
 .fboard:has(#fOver:not([hidden])) :is(.fbtns,.fturn,.fkey){visibility:hidden}
@@ -584,6 +591,7 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
 }
 
 @media (max-height:480px){
+  #countWho .gpick{flex-direction:row;justify-content:flex-start;gap:.5rem;padding:.25rem .5rem .3rem}#countWho .gpic{width:2.2rem;flex:none}
   .fkey{gap:.22rem .6rem;padding:.4rem .6rem .5rem;font-size:max(11px,.78rem)}.fkey .sp{width:1.25rem;height:1.25rem}.fkey .how{gap:.2rem;padding-bottom:.3rem}.fkey .how .hi{width:1.25rem}.fkey .star,.fkey .snack{height:1.25rem}
 }
 /* the smallest phones held sideways */
@@ -626,11 +634,12 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
   .fplayers{right:var(--sr);width:auto;height:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:2.6rem;gap:.36rem .5rem}
   .fp{grid-template-columns:2.15rem minmax(0,1fr) auto auto;column-gap:.25rem;padding-right:.35rem;--band:2.15rem}
   .fp.cur{translate:none}.fp .dot{width:1.8rem;height:1.8rem}
-  .fnm{font-size:.92rem}.fst,.fco{font-size:.95rem}.fp1 .ic{width:.86rem;height:.86rem}.fp2{gap:.1rem}.en{flex-basis:1.5rem;min-width:.8rem}.gear{width:1.12rem}.gear.pal i{width:1.1rem;height:1.1rem}
+  .fnm{font-size:.92rem}.fst,.fco{font-size:.95rem}.fp1 .ic{width:.86rem;height:.86rem}.fp2{gap:.1rem}.gear{width:1.12rem}.gear.pal i{width:1.1rem;height:1.1rem}
   .fboard{--fl:0rem;--ft:calc(var(--st) + var(--tap) + 9.4rem);--fb:calc(var(--sb) + 7.6rem)}
   [data-n="7"] .fboard,[data-n="8"] .fboard{--ft:calc(var(--st) + var(--tap) + 12.4rem)}
+  .fturn:has(.fmsg small) .fwho b{display:none}
   .fturn{--keys:0rem;gap:.45rem;padding-inline:.85rem;max-width:calc(100% - var(--sl) - var(--sr))}
-  .fdice{gap:.3rem}.btn.froll{font-size:1.35rem;padding:0 1.15rem}
+  .fdice{gap:.3rem}.fturn:has(.dw:nth-child(3)) .fdice{flex:none;display:grid;grid-template-columns:repeat(3,auto);gap:.24rem}.fturn:has(.dw:nth-child(3)) .die{width:1.7rem;height:1.7rem;font-size:1.15rem}.btn.froll,.fturn:has(.fsnack) .froll{font-size:1.35rem;padding:0 .95rem}.fturn:has(.fsnack) .fwho b{display:none}
   .fbtns{flex-direction:row;bottom:calc(var(--sb) + 4.7rem)}
   .fkey{bottom:calc(var(--sb) + 7.9rem)}.fboard:has(#fKey:not([hidden])) #fView{visibility:visible}
   .fover{z-index:11;padding:calc(var(--st) + var(--tap) + .7rem) var(--sr) calc(var(--sb) + .4rem) var(--sl)}
@@ -653,6 +662,9 @@ dialog::backdrop{background:rgba(52,26,8,.55)}
   .jrow{flex-wrap:wrap}.jrow span{display:none}.jrow .btn{flex:1 1 auto}
   .btn.startbtn{height:3rem;font-size:1.25rem;left:calc(50% - 1.4rem)}
   .fturn:has(.fmsg) .fwho b{display:none}.fmsg b{font-size:1.15rem}
+  .fboard:has(.farr) .fbtns{visibility:hidden} /* room for the arrows */
+  .fhow,.fkey{z-index:12}
+  #countWho{grid-template-columns:1fr 1fr}
 }
 @keyframes fadeout{0%,80%{opacity:1}100%{opacity:0}}
 
